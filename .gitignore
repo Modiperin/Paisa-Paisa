@@ -21,7 +21,7 @@ dist/
 *.archive
 uploads/
 
-# Financial exports and backups. Keep server/src/modules/reports/ tracked.
+# Financial exports and backups
 backups/
 /reports/
 /server/reports/

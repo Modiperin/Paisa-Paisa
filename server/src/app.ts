@@ -1,5 +1,5 @@
 import "./modules/settings/backup.js";
-import { reports } from "./modules/reports/routes.js";
+import { reports } from "./modules/statements/routes.js";
 import { mail } from "./modules/email/routes.js";
 import { settings } from "./modules/settings/profile.js";
 import { split } from "./modules/split/routes.js";

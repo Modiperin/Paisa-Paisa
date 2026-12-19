@@ -14,10 +14,10 @@ import {
   flag,
   uuid,
 } from "../../db.js";
-import { statementPayment } from "../reports/payment.js";
+import { statementPayment } from "../statements/payment.js";
 import { ledger } from "../split/service.js";
 import { settings } from "../settings/profile.js";
-import { report, rupees } from "../reports/routes.js";
+import { report, rupees } from "../statements/routes.js";
 model(
   "logs",
   "split_email_logs",
