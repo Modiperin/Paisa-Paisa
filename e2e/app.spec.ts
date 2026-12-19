@@ -1,3 +1,4 @@
+import { list, models } from "../server/src/db";
 import { test, expect } from "@playwright/test";
 import { app } from "../server/src/app";
 import { seed } from "../server/src/modules/personal/service";
@@ -71,7 +72,10 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await dialog
       .getByRole("combobox", { name: /category/i })
       .selectOption({ label: "Groceries" });
-    const titleInput = dialog.getByRole("combobox", { name: "Title", exact: true });
+    const titleInput = dialog.getByRole("combobox", {
+      name: "Title",
+      exact: true,
+    });
     await expect(titleInput).toBeFocused();
     await titleInput.fill("Dosa");
     await dialog.getByText("Save").click();
@@ -97,6 +101,63 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await expect(titleInput).toHaveValue("Dosa");
     await dialog.getByText("Cancel").click();
     expect(requests).toEqual([]);
+    const [original] = await list("transactions");
+    const month = original.date.slice(0, 7);
+    await models.transactions.updateOne(
+      { _id: original._id },
+      { $set: { date: month + "-19" } },
+    );
+    await models.transactions.insertMany(
+      [
+        { title: "Snacks", amount: 12500, date: month + "-10" },
+        { title: "Ice cream", amount: 1500, date: month + "-10" },
+        { title: "Groceries", amount: 8000, date: month + "-11" },
+      ].map((item) => ({ ...original, ...item, _id: randomUUID() })),
+    );
+    await page.goto("/");
+    await page.getByRole("link", { name: "Transactions", exact: true }).click();
+    const entries = page.locator(".entry");
+    await expect(entries).toHaveCount(4);
+    const days = page
+      .locator(".day-block")
+      .filter({
+        has: page
+          .locator(".entry > span:nth-child(2)")
+          .filter({ hasText: /Snacks|Groceries/ }),
+      });
+    await expect(days.first()).toContainText("Groceries");
+    await expect(days.last().locator(".day-line .Expense")).toContainText(
+      "140.00",
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.getByRole("button", { name: "Summary", exact: true }).click();
+    await expect(page.locator(".day-line")).toContainText("Groceries (4)");
+    await page.getByRole("button", { name: "Daily", exact: true }).click();
+    await page.getByRole("button", { name: "Sort", exact: true }).click();
+    await page.getByLabel("Sort by").selectOption("Amount");
+    await expect(entries).toHaveText([
+      /Dosa/,
+      /Snacks/,
+      /Groceries/,
+      /Ice cream/,
+    ]);
+    await page.getByRole("button", { name: "Filters" }).click();
+    await page.getByLabel(/min \(/i).fill("100");
+    await expect(entries).toHaveCount(2);
+    await page.getByText("Reset all").click();
+    await page.getByText("Show 4 results").click();
+    await entries.first().click();
+    await expect(
+      page.getByRole("button", { name: "Duplicate", exact: true }),
+    ).toBeVisible();
+    await page.locator(".ledger-add > button").click();
+    await expect(dialog.getByLabel("amount")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.locator(".ledger-panel").getByText("Dashboard").click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByText("Split Bills").first().click();
     await expect(

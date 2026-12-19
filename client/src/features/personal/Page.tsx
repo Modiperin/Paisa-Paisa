@@ -1,3 +1,5 @@
+import { History } from "./History";
+import { filter } from "../../../../server/src/modules/personal/transactions";
 import { useId, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -262,22 +264,15 @@ export function Personal({ page, id }: { page: string; id?: string }) {
       return 0;
     }
   };
-  const rows: R[] = d.transactions.filter(
-    (t: R) =>
-      (!from || t.date >= from) &&
-      (!to || t.date <= to) &&
-      (!filters.account ||
-        [t.account, t.destination].includes(filters.account)) &&
-      (!filters.type || t.type === filters.type) &&
-      (!filters.category || t.category === filters.category) &&
-      (!filters.search ||
-        (t.title + " " + t.notes)
-          .toLowerCase()
-          .includes(filters.search.toLowerCase())) &&
-      (!filters.min || t.amount >= bound(filters.min)) &&
-      (!filters.max || t.amount <= bound(filters.max)),
-  );
-  if (filters.sort === "Amount") rows.sort((a, b) => b.amount - a.amount);
+  const criteria = {
+    ...filters,
+    account: filters.account || "",
+    from,
+    to,
+    min: String(bound(filters.min)),
+    max: filters.max ? String(bound(filters.max)) : "",
+  };
+  const rows = filter(d.transactions, criteria);
   const sum = (type: string, items = rows) =>
     items.reduce((n, t) => n + (t.type === type ? t.amount : 0), 0);
   const income = sum("Income"),
@@ -612,14 +607,32 @@ export function Personal({ page, id }: { page: string; id?: string }) {
       </>
     );
   }
-  const query = new URLSearchParams({
-    ...filters,
-    account: filters.account || "",
-    from,
-    to,
-    min: String(bound(filters.min)),
-    max: filters.max ? String(bound(filters.max)) : "",
-  });
+  const query = new URLSearchParams(criteria);
+  if (page === "transactions")
+    return (
+      <History
+        {...{
+          rows,
+          filters,
+          set,
+          period,
+          range,
+          selected,
+          pick,
+          select,
+          tx,
+          query,
+          income,
+          expense,
+          types,
+        }}
+        month={m}
+        today={d.today}
+        accounts={a}
+        categories={c}
+        canAdd={!!accounts.length}
+      />
+    );
   const calendar = page === "calendar",
     dash = page === "dashboard";
   const visible = calendar ? rows.filter((t) => t.date === selected) : rows;

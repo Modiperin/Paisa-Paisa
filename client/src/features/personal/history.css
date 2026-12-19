@@ -1,0 +1,316 @@
+.history {
+  --paper: #25282e;
+  --bg: #1e2024;
+  --line: #404248;
+  --text: #fafafa;
+  --muted: #adb0b8;
+  --accent: #ff7269;
+  --soft: #353840;
+  --loss: #ff716c;
+  color-scheme: dark;
+  background: var(--paper);
+  color: var(--text);
+  min-height: 75dvh;
+  padding-bottom: 100px;
+  border-radius: 16px;
+  line-height: 1.4;
+}
+.history .Income {
+  color: #68b1ff;
+}
+.history .Expense,
+.history .lit,
+.history .ledger-tabs [aria-pressed="true"] {
+  color: var(--accent);
+}
+.history button:hover,
+.history a:hover {
+  background: var(--soft);
+}
+.ledger-head {
+  background: var(--paper);
+  border-radius: inherit;
+}
+.ledger-tools,
+.ledger-month,
+.ledger-tabs,
+.ledger-tools > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ledger-tools {
+  position: relative;
+  padding: 6px;
+}
+.ledger-tools h1 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -0.4px;
+}
+.ledger-tools button,
+.ledger-month button {
+  padding: 11px;
+}
+.ledger-month {
+  padding: 0 5px;
+}
+.ledger-month label {
+  position: relative;
+  font-size: 16px;
+  color: inherit;
+}
+.ledger-month input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  cursor: pointer;
+}
+.ledger-month label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.ledger-month input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.ledger-month button:only-child {
+  margin: auto;
+}
+.ledger-tabs button {
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  justify-content: center;
+  flex: 1;
+  padding: 10px 5px 7px;
+  font-weight: 400;
+  font-size: clamp(12px, 3.45vw, 15px);
+}
+.history .ledger-tabs [aria-pressed="true"] {
+  color: white;
+  border-color: var(--accent);
+}
+.ledger-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  border-block: 1px solid var(--line);
+  padding: 6px 0;
+  font-size: 13px;
+}
+.ledger-totals p {
+  font-size: clamp(13px, 3.6vw, 17px);
+  overflow-wrap: anywhere;
+}
+.ledger-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  align-items: end;
+  gap: 10px;
+  background: var(--bg);
+  padding: 14px;
+  max-height: 45dvh;
+  overflow: auto;
+}
+.ledger-panel > a,
+.ledger-panel > button {
+  padding: 10px;
+  color: var(--text);
+  background: var(--paper);
+  border-radius: 8px;
+  justify-content: center;
+  text-align: center;
+}
+.ledger-panel > label:only-child {
+  max-width: 360px;
+}
+.day-block + .day-block {
+  border-top: 8px solid var(--bg);
+}
+.day-line,
+.history .entry {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+  font-weight: 400;
+  padding: 6px 4%;
+}
+.day-line {
+  grid-template-columns: minmax(0, 1fr) repeat(2, 25%);
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.day-line > div > b {
+  font-size: 19px;
+  vertical-align: middle;
+}
+.day-line em {
+  font-style: normal;
+  background: #63666b;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+.day-line [data-day="0"] {
+  background: #cb504a;
+}
+.day-line [data-day="6"] {
+  background: #387ecb;
+}
+.day-line > span,
+.entry > span:last-child {
+  text-align: right;
+}
+.history .entry {
+  grid-template-columns: 21% minmax(0, 1fr) fit-content(39%);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  padding-block: 7px;
+}
+.entry > span:first-child,
+.entry small {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.entry-info {
+  background: var(--bg);
+  padding: 12px 4%;
+  overflow-wrap: anywhere;
+}
+.ledger-add > button {
+  position: fixed;
+  bottom: 28px;
+  right: 4%;
+  border-radius: 50%;
+  background: #ff635b;
+  width: 52px;
+  height: 52px;
+  font-size: 0;
+  gap: 0;
+  box-shadow: 0 3px 12px #0003;
+}
+.history .ledger-add > button:hover {
+  background: #e84f48;
+}
+.ledger-add > button:before {
+  content: "+";
+  font-size: 32px;
+  font-weight: 350;
+  line-height: 1;
+}
+.ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  padding: 12px 0;
+}
+.ledger-grid button {
+  flex-direction: column;
+  gap: 4px;
+  height: 70px;
+  padding: 8px 0;
+}
+.ledger-grid small {
+  font-size: 12px;
+}
+.ledger-bottom {
+  display: none;
+}
+@media (min-width: 800px) {
+  .history .entry,
+  .history .day-line {
+    padding-right: 88px;
+  }
+}
+@media (max-width: 799px) {
+  .shell:has(.history) > header,
+  .shell:has(.history) > aside,
+  main:has(.history) > small {
+    display: none;
+  }
+  main:has(.history) {
+    padding: 0;
+  }
+  .history {
+    min-height: 100dvh;
+    border-radius: 0;
+    padding-bottom: calc(142px + env(safe-area-inset-bottom));
+  }
+  .ledger-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .ledger-tools h1 {
+    font-size: 16px;
+  }
+  .ledger-tools button {
+    padding: 10px;
+  }
+  .ledger-tools > div button:last-child {
+    position: absolute;
+    left: 44px;
+  }
+  .ledger-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: min(42dvh, 320px);
+  }
+  .ledger-panel > :only-child {
+    grid-column: 1/-1;
+  }
+  .ledger-bottom {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: #202124;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ledger-bottom > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    font-weight: 400;
+    font-size: 12px;
+    color: #bbb;
+    padding: 9px 0;
+  }
+  .ledger-add > button {
+    bottom: calc(77px + env(safe-area-inset-bottom));
+  }
+  .history .entry,
+  .day-line {
+    padding-inline: 3.6%;
+    font-size: clamp(13px, 3.65vw, 16px);
+  }
+  .entry > span:first-child,
+  .entry small {
+    font-size: clamp(11px, 3.05vw, 14px);
+  }
+  .day-line {
+    grid-template-columns: minmax(0, 1fr) repeat(2, 29%);
+  }
+}
+@media (max-height: 590px) {
+  .ledger-head {
+    position: static;
+  }
+}

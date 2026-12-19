@@ -17,6 +17,11 @@ Checks indicate implemented local workflows. Production validation remains open.
 5. modules/statements, modules/settings/profile.ts, modules/email, features/settings and features/split/Reports.tsx added app_settings, attachments, payment_profiles and split_email_logs. The report, payment-profile, files, email and history routes passed type and lint checks. The integration test reads an Excel settlement, generates PDFs and verifies mocked delivery, replay protection, stale previews and a four-person split. Live SMTP and bank app scanning remain unverified. The built-in PDF font uses INR and plain paisa-paisa branding. Unicode outside its supported range requires a suitable embedded font.
 6. modules/settings/backup.ts, scripts, deploy, e2e and docs complete the local recovery and verification workflow. GET and POST /api/settings/backup export, validate and restore. Financial writes use audit_logs. Eleven Vitest tests passed including backup merge and replacement. Edge passed the desktop/mobile flow. No external email, payments or deployment occurred.
 
+## Money Manager transaction history
+
+- [x] Verified date grouping, amount sorting across days, filtered totals, reset and expense entry in Edge using a disposable database at desktop and 390px widths. The production build, lint, type checks and all 14 server tests passed.
+- [ ] Check native month selection and the on-screen keyboard on a physical phone.
+
 ## Open production checks
 
 - [ ] Validate SMTP with the intended provider and check statement appearance in the target mail client. Review uploaded QR contents manually.

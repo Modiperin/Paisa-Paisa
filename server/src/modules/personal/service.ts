@@ -1,3 +1,5 @@
+import { filter } from "./transactions.js";
+export { filter };
 import { ensure, list, models, one, total, today, type Row } from "../../db.js";
 import "./models.js";
 import { createHash } from "node:crypto";
@@ -111,29 +113,6 @@ export function balance(a: Row, rows: Row[]) {
           : 0),
     a.type === "Credit card" ? -a.opening : a.opening,
   );
-}
-export function filter(rows: Row[], q: Row) {
-  return rows
-    .filter(
-      (t) =>
-        (!q.from || t.date >= q.from) &&
-        (!q.to || t.date <= q.to) &&
-        (!q.type || t.type === q.type) &&
-        (!q.account || [t.account, t.destination].includes(q.account)) &&
-        (!q.category || t.category === q.category) &&
-        (!q.search ||
-          [t.title, t.notes]
-            .join(" ")
-            .toLowerCase()
-            .includes(String(q.search).toLowerCase())) &&
-        (!q.min || t.amount >= Number(q.min)) &&
-        (!q.max || t.amount <= Number(q.max)),
-    )
-    .sort((a, b) =>
-      q.sort === "Amount"
-        ? b.amount - a.amount
-        : (b.date + b.time).localeCompare(a.date + a.time),
-    );
 }
 export async function dashboard(q: Row) {
   const all = await list("transactions"),

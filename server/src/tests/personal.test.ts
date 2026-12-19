@@ -16,3 +16,28 @@ it("uses transaction date after editing and deletion", () => {
   expect(spend()).toBe(0);
   expect(summary([]).expense).toBe(0);
 });
+it("orders the full filtered history by date, amount, title or type", () => {
+  const common = { date: "2026-12-10", type: "Expense", account: "bank" };
+  const rows = [
+    { ...common, title: "Tea", time: "09:30", amount: 500 },
+    { ...common, title: "Bus", time: "18:30", amount: 1500 },
+    {
+      ...common,
+      title: "Gift",
+      date: "2026-12-09",
+      type: "Income",
+      amount: 900,
+    },
+  ];
+  const titles = (sort = "") => filter(rows, { sort }).map((t) => t.title);
+  expect(titles()).toEqual(["Bus", "Tea", "Gift"]);
+  expect(titles("Oldest")).toEqual(["Gift", "Tea", "Bus"]);
+  expect(titles("Lowest")).toEqual(["Tea", "Gift", "Bus"]);
+  expect(titles("Amount")).toEqual(["Bus", "Gift", "Tea"]);
+  expect(titles("Title")).toEqual(["Bus", "Gift", "Tea"]);
+  expect(titles("ReverseTitle")).toEqual(["Tea", "Gift", "Bus"]);
+  expect(titles("Type")).toEqual(["Bus", "Tea", "Gift"]);
+  expect(filter(rows, { type: "Expense", max: "900", search: "TE" })).toEqual([
+    rows[0],
+  ]);
+});
