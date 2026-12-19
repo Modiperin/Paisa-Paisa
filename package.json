@@ -2,11 +2,12 @@
   "name": "paisa-paisa",
   "private": true,
   "type": "module",
+  "engines": { "node": "22.x" },
   "scripts": {
     "setup":"node scripts/setup.mjs",
     "mongo": "node scripts/mongo.mjs",
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
-    "check": "eslint client/src server/src && tsc --noEmit",
+    "check": "eslint api client/src server/src && tsc --noEmit",
     "e2e": "playwright test",
     "test": "vitest run server/src",
     "build": "tsc && vite build client",

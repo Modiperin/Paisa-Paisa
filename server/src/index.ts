@@ -1,13 +1,8 @@
-import { seed } from "./modules/personal/service.js";
+import { connectDatabase } from "./database.js";
 import { processDue } from "./modules/personal/planning.js";
-import mongoose from "mongoose";
 import { app } from "./app.js";
 const server = app();
-await mongoose.connect(process.env.MONGODB_URI!);
-const hello = await mongoose.connection.db!.admin().command({ hello: 1 });
-if (!hello.setName) throw Error("MongoDB replica set required");
-await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
-await seed();
+await connectDatabase();
 await processDue();
 setInterval(
   () => processDue().catch(() => console.error("Recurring run failed")),

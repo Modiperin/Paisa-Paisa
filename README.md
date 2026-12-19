@@ -48,6 +48,8 @@ Tests require mongod on PATH and free ports 28164 and 28165. They create tempora
 
 ## Deployment
 
+For Vercel, follow the [Vercel and MongoDB Atlas setup guide](docs/VERCEL.md). The instructions below are for a self-hosted server.
+
 Build with npm run build and start the API using npm start. Use a private authenticated replica set, a strong bcrypt hash, a separate JWT secret, NODE_ENV=production and an HTTPS CLIENT_URL. Set PAISA_HOST to the domain and PAISA_PUBLIC to the absolute client/dist directory for deploy/Caddyfile. Run Caddy with that file to terminate HTTPS and serve the SPA and API on one origin. Expose only Caddy. Keep database, source, environment files and backups outside the web root. Use one API process. Rotate JWT_SECRET to invalidate all existing cookies.
 
 [Requirements](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Progress and limitations](docs/IMPLEMENTATION_PLAN.md)

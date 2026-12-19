@@ -10,5 +10,5 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["client/src", "server/src"]
+  "include": ["api", "client/src", "server/src"]
 }

@@ -14,9 +14,16 @@ export function secured() {
     APP_PASSWORD_HASH: hash,
     JWT_SECRET: key,
     JWT_EXPIRES_IN: ttl = "24h",
-    CLIENT_URL: origin,
+    CLIENT_URL,
     NODE_ENV,
   } = process.env;
+  const hosted = process.env.VERCEL === "1";
+  const domain =
+    process.env.VERCEL_ENV === "production"
+      ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+      : process.env.VERCEL_URL;
+  const origin =
+    CLIENT_URL || (hosted && domain ? "https://" + domain : undefined);
   if (
     !email ||
     email !== "modiperin@nitc.ac.in" ||
@@ -29,7 +36,8 @@ export function secured() {
       "Configure APP_EMAIL, password, CLIENT_URL and a 32+ character JWT_SECRET",
     );
   const app = express(),
-    secure = NODE_ENV === "production";
+    secure = hosted || NODE_ENV === "production";
+  if (hosted) app.set("trust proxy", 1);
   if (secure && !origin.startsWith("https://")) throw Error("HTTPS required");
   app.use(helmet(), cors({ origin, credentials: true }), cookieParser());
   app.use((req, res, next) => {

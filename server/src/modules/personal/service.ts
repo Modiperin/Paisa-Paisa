@@ -1,20 +1,43 @@
 import { ensure, list, models, one, total, today, type Row } from "../../db.js";
 import "./models.js";
+import { createHash } from "node:crypto";
 export async function seed() {
-  if (await models.categories.countDocuments()) return;
+  if (await models.categories.exists({})) return;
+  const categories = [];
   for (const [type, names] of Object.entries({
     Income: "Salary,Stipend,Freelance,Business,Allowance,Gifts,Interest,Others",
     Expense:
       "Food & Drinks,Groceries,Transportation,Fuel,Rent,Utilities,Shopping,Education,Healthcare,Entertainment,Travel,Mobile Recharge,Subscriptions,Others",
   }))
-    for (const name of names.split(","))
-      await models.categories.create({
-        type,
-        name,
-        archived: false,
-        icon: type === "Income" ? "↗" : "↘",
-        color: "#047857",
+    for (const name of names.split(",")) {
+      // Concurrent cold starts must agree on each default category ID.
+      const hex = createHash("sha256")
+        .update(type + "/" + name)
+        .digest("hex");
+      const _id = [
+        hex.slice(0, 8),
+        hex.slice(8, 12),
+        "4" + hex.slice(13, 16),
+        "8" + hex.slice(17, 20),
+        hex.slice(20, 32),
+      ].join("-");
+      categories.push({
+        updateOne: {
+          filter: { _id },
+          upsert: true,
+          update: {
+            $setOnInsert: {
+              type,
+              name,
+              archived: false,
+              icon: type === "Income" ? "↗" : "↘",
+              color: "#047857",
+            },
+          },
+        },
       });
+    }
+  await models.categories.bulkWrite(categories);
 }
 export async function validate(k: string, row: Row, old?: Row, remove = false) {
   if (["accounts", "categories"].includes(k)) {

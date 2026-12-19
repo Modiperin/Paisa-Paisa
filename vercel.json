@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "client/dist",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "node_modules/pdfkit/js/data/**",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path+", "destination": "/api?__route=:path+" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/personal/:path*", "destination": "/index.html" },
+    { "source": "/split/:path*", "destination": "/index.html" },
+    { "source": "/settings/:path*", "destination": "/index.html" }
+  ],
+  "crons": [{ "path": "/api/cron/daily", "schedule": "35 18 * * *" }]
+}
