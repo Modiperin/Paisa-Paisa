@@ -22,19 +22,32 @@ export function secured() {
     process.env.VERCEL_ENV === "production"
       ? process.env.VERCEL_PROJECT_PRODUCTION_URL
       : process.env.VERCEL_URL;
-  const origin =
-    CLIENT_URL || (hosted && domain ? "https://" + domain : undefined);
+  const configuredUrl =
+    CLIENT_URL?.trim() || (hosted && domain ? "https://" + domain : undefined);
   if (
     !email ||
     email !== "modiperin@nitc.ac.in" ||
     !key ||
     key.length < 32 ||
     !(hash || password) ||
-    !origin
+    !configuredUrl
   )
     throw Error(
       "Configure APP_EMAIL, password, CLIENT_URL and a 32+ character JWT_SECRET",
     );
+  // Browsers send scheme, host and port without a trailing slash.
+  const url = URL.parse(configuredUrl);
+  if (
+    !url ||
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash
+  )
+    throw Error("CLIENT_URL must be an HTTP or HTTPS origin");
+  const origin = url.origin;
   const app = express(),
     secure = hosted || NODE_ENV === "production";
   if (hosted) app.set("trust proxy", 1);
