@@ -74,25 +74,22 @@ export default async function handler(
     api(req, res);
 
   } catch (error) {
-    console.error("[API] Failed at stage:", stage);
+  console.error("[API] Failed at stage:", stage);
 
-    console.error(
-      "[API] Error type:",
-      error instanceof Error ? error.name : typeof error
+  if (error instanceof Error) {
+    console.error("[API] Error name:", error.name);
+    console.error("[API] Error message:", error.message);
+    console.error("[API] Error stack:", error.stack);
+  } else {
+    console.error("[API] Unexpected error type");
+  }
+
+  if (!res.headersSent) {
+    fail(
+      503,
+      "Service unavailable. Check server configuration and database connectivity.",
     );
-
-    console.error(
-      "[API] Error code:",
-      (error as { code?: unknown })?.code ?? "Unknown"
-    );
-
-    if (!res.headersSent) {
-      fail(
-        503,
-        "Service unavailable. Check server configuration and database connectivity.",
-      );
-    } else if (!res.writableEnded) {
-      res.end();
-    }
+  } else if (!res.writableEnded) {
+    res.end();
   }
 }
