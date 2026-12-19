@@ -22,6 +22,15 @@ Checks indicate implemented local workflows. Production validation remains open.
 - [x] Verified date grouping, amount sorting across days, filtered totals, reset and expense entry in Edge using a disposable database at desktop and 390px widths. The production build, lint, type checks and all 14 server tests passed.
 - [ ] Check native month selection and the on-screen keyboard on a physical phone.
 
+## Manual copy from Split Bills
+
+- [x] Verified the two-field dialog on mobile, personal share calculation when another member paid, duplicate prevention, receipt and notes, and independent group balances and deletion. Lint, type checks, production build, 14 server tests and the browser suite passed with disposable test data.
+- [ ] Verify the flow on the hosted app after deployment.
+
+## Form dialogs
+
+- [x] Verified outside dismissal in Money Manager and Split Bills at desktop and mobile widths. Inside clicks preserved the draft and reopening a dismissed account form cleared it. Checks, 14 server tests, build and browser tests passed locally.
+
 ## Open production checks
 
 - [ ] Validate SMTP with the intended provider and check statement appearance in the target mail client. Review uploaded QR contents manually.

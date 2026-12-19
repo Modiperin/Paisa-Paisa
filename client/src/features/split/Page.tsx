@@ -1,3 +1,4 @@
+import { AddToMoneyManager, useImportOptions } from "./AddToMoneyManager";
 import { ExpenseCard } from "./ExpenseCard";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -18,6 +19,7 @@ import { ExpenseEditor } from "./ExpenseEditor";
 const root = "/split/groups";
 export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
   const nav = useNavigate();
+  const importOptions = useImportOptions(id, tab === "expenses");
   const { data, isPending } = useQuery({
     queryKey: ["split"],
     queryFn: () => api("/split/dashboard"),
@@ -270,6 +272,11 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
               <ExpenseCard key={x._id} expense={x} me={g.me} name={name}>
                 {expense(x)}
                 {expense({ ...x, _id: undefined })}
+                <AddToMoneyManager
+                  expense={x}
+                  me={g.me}
+                  options={importOptions}
+                />
                 <Delete path={path + "/expenses/" + x._id} />
               </ExpenseCard>
             ))}

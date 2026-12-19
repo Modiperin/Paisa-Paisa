@@ -102,6 +102,8 @@ it("keeps personal and shared ledgers independent across real writes", async () 
       .expect(400);
     const e = await send(path + "expenses", {
       title: "Food",
+      notes: "Lunch at the beach",
+      receipt,
       amount: 120000,
       date,
       method: "Equal",
@@ -209,8 +211,36 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     expect((await get(path + "suggested-settlements"))[0].amount).toBe(50000);
     await send(path + "settlements/" + s._id, { amount: 20000 }, "patch");
     await send(path + "settlements/" + s._id, {}, "delete");
-    await send(path + "expenses/" + e._id, { title: "Meal" }, "patch");
+    await send(
+      path + "expenses/" + e._id,
+      { title: "Meal", payers: [{ id: m._id, amount: e.amount }] },
+      "patch",
+    );
+    const importPath = "personal/split-imports/" + group._id;
+    const copyPath = importPath + "/" + e._id;
+    const unchanged = await balances();
+    const copy = await send(copyPath, { category, account });
+    expect(copy).toMatchObject({
+      title: "Meal",
+      notes: e.notes,
+      receipt,
+      date,
+      amount: 60000,
+      type,
+      category,
+      account,
+    });
+    expect((await get(importPath)).imported).toEqual([e._id]);
+    await a
+      .post("/api/" + copyPath)
+      .set("X-Paisa", "1")
+      .send({ category, account })
+      .expect(409);
+    expect(await balances()).toEqual(unchanged);
     await send(path + "expenses/" + e._id, {}, "delete");
+    expect((await get("personal/transactions/" + copy._id)).amount).toBe(60000);
+    await send("personal/transactions/" + copy._id, {}, "delete");
+    expect((await get(importPath)).imported).toEqual([]);
     await send(path + "members/" + m._id, { name: "Guest" }, "patch");
     await send(path + "members/" + m._id, {}, "delete");
     await send(path.slice(0, -1), { name: "Journey" }, "patch");

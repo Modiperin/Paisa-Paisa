@@ -317,7 +317,6 @@ export function Personal({ page, id }: { page: string; id?: string }) {
           page === "categories" ||
           (page === "accounts" && !id)
         }
-        closeOnBackdrop
         canSave={(v) =>
           Boolean(
             v.date &&

@@ -29,6 +29,13 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await page.getByText("Create your first account", { exact: false }).click();
     await page.getByText("Add account", { exact: true }).first().click();
     const dialog = page.locator("dialog[open]");
+    await dialog.getByLabel("name", { exact: true }).fill("Discard me");
+    await dialog.getByRole("heading").click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toHaveCount(0);
+    await page.getByText("Add account", { exact: true }).first().click();
+    await expect(dialog.getByLabel("name", { exact: true })).toHaveValue("");
     await dialog.getByLabel("name", { exact: true }).fill("Pocket");
     await dialog.getByText("Save").click();
     await expect(
@@ -118,13 +125,11 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await page.getByRole("link", { name: "Transactions", exact: true }).click();
     const entries = page.locator(".entry");
     await expect(entries).toHaveCount(4);
-    const days = page
-      .locator(".day-block")
-      .filter({
-        has: page
-          .locator(".entry > span:nth-child(2)")
-          .filter({ hasText: /Snacks|Groceries/ }),
-      });
+    const days = page.locator(".day-block").filter({
+      has: page
+        .locator(".entry > span:nth-child(2)")
+        .filter({ hasText: /Snacks|Groceries/ }),
+    });
     await expect(days.first()).toContainText("Groceries");
     await expect(days.last().locator(".day-line .Expense")).toContainText(
       "140.00",
@@ -221,6 +226,18 @@ test("desktop and mobile ledgers", async ({ page }) => {
       "594.38",
     );
     await expect(page.getByText("You, Karan", { exact: true })).toBeVisible();
+    const hotel = page.locator("article").filter({ hasText: "Hotel" });
+    await hotel.getByRole("button", { name: "Add to Money Manager" }).click();
+    await expect(dialog).toContainText("594.39");
+    await expect(dialog.getByRole("combobox")).toHaveCount(2);
+    await expect(dialog.getByText("Save")).toBeDisabled();
+    await dialog.getByLabel("category").selectOption({ label: "Travel" });
+    await dialog.getByLabel("account").selectOption({ label: "Pocket" });
+    await dialog.getByText("Save").click();
+    await expect(hotel.getByText("Added to Money Manager")).toBeVisible();
+    expect(await list("transactions", { title: "Hotel" })).toMatchObject([
+      { amount: 59439, type: "Expense" },
+    ]);
     await toggle.press("Enter");
     await expect(breakdown).toBeHidden();
     await page
@@ -231,7 +248,8 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await expect(dialog.getByLabel("Me paid")).toHaveValue("700.00");
     await expect(dialog.getByLabel("Karan paid")).toHaveValue("1083.15");
     await expect(dialog.getByLabel("Karan share")).toHaveValue("594.38");
-    await dialog.getByText("Cancel").click();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toHaveCount(0);
     await page.getByRole("link", { name: /^overview$/i }).click();
     const download = page.waitForEvent("download");
     await page.getByRole("link", { name: /Download group PDF/ }).click();

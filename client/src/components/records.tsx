@@ -133,7 +133,6 @@ export function Editor({
   initialFocus,
   ctrlShortcut,
   hideTrigger = false,
-  closeOnBackdrop = false,
   label,
 }: {
   path: string;
@@ -149,7 +148,6 @@ export function Editor({
   initialFocus?: string;
   ctrlShortcut?: string;
   hideTrigger?: boolean;
-  closeOnBackdrop?: boolean;
   label: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -210,7 +208,7 @@ export function Editor({
         ref={ref}
         onClose={() => set({})}
         onClick={(e) => {
-          if (!closeOnBackdrop || busy || e.target !== e.currentTarget) return;
+          if (busy || e.target !== e.currentTarget) return;
           const rect = e.currentTarget.getBoundingClientRect();
           if (
             e.clientX < rect.left ||
