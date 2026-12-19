@@ -1,0 +1,25 @@
+# Delivery checklist
+- [x] 1. Workspaces, replica set, login and shell
+- [x] 2. Personal records and calendar
+- [x] 3. Analytics, budgets, recurring and exports
+- [x] 4. Groups, allocation and settlements
+- [x] 5. Reports, QR and mail
+- [~] 6. Restore, security, checks and operations
+
+Checks indicate implemented local workflows. Production validation remains open. Use the commands in README.md for each phase. Run npm run check and npm test before continuing. Rebuild before browser tests.
+
+## Phase records
+
+1. Root manifests, docker-compose.yml, server/src/app.ts, index.ts, modules/auth and client/src/main.tsx establish protected navigation and login. No user collection. POST login and logout plus GET me under /api/auth. Lint and types passed with one test. Credentials must be supplied locally.
+2. server/src/db.ts, modules/personal, client/src/components and features/personal added personal_accounts, personal_categories and personal_transactions. The corresponding /api/personal collections and calendar use transaction dates. Three tests passed with lint and types. Receipt storage arrived in phase 5.
+3. modules/personal/planning.ts and features/personal/Charts.tsx added personal_budgets and personal_recurring_transactions. Dashboard, statistics, budgets, recurring and export routes are described in API.md. Five tests passed after chart and budget type fixes. A later replica-set test caught a numeric schema validation error and verified the fix. Recurrence catches up in batches of 366 per schedule per minute.
+4. modules/split and features/split added split_groups, split_participants, split_expenses and split_settlements. The /api/split group routes support CRUD, duplication, balances and suggestions. Ten unit and authentication checks passed. The eleventh test exercises MongoDB isolation and CRUD. Archived groups remain accessible and are excluded from active dashboard totals.
+5. modules/reports, modules/settings/profile.ts, modules/email, features/settings and features/split/Reports.tsx added app_settings, attachments, payment_profiles and split_email_logs. The report, payment-profile, files, email and history routes passed type and lint checks. The integration test reads an Excel settlement, generates PDFs and verifies mocked delivery, replay protection, stale previews and a four-person split. Live SMTP and bank app scanning remain unverified. The built-in PDF font uses INR and plain paisa-paisa branding. Unicode outside its supported range requires a suitable embedded font.
+6. modules/settings/backup.ts, scripts, deploy, e2e and docs complete the local recovery and verification workflow. GET and POST /api/settings/backup export, validate and restore. Financial writes use audit_logs. Eleven Vitest tests passed including backup merge and replacement. Edge passed the desktop/mobile flow. No external email, payments or deployment occurred.
+
+## Open production checks
+
+- [ ] Validate SMTP with the intended provider and check statement appearance in the target mail client. Review uploaded QR contents manually.
+- [ ] Exercise HTTPS, authenticated database credentials and disaster recovery on the intended deployment. Local development uses loopback only.
+- [ ] For larger datasets, replace client-side pagination and in-memory reporting with bounded queries. Restore is limited to 32 MiB of JSON. Files use MIME and signature checks and size limits. They are not scanned for malware.
+- [ ] Verify additional devices, keyboard-only workflows and long multilingual reports. Current browser automation covers Edge at desktop and mobile widths. The app uses a local shadcn-style button built with Radix Slot and CVA and native form controls and dialogs.

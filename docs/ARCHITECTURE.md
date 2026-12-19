@@ -1,0 +1,2 @@
+# Architecture
+Use npm workspaces on Node 22, Vite React with a same-origin API proxy and Express 5. Authenticate a single environment identity with a signed cookie and require a custom header on writes. Separate routers own independent collections and derive read models from records. Use MongoDB replica set transactions for dependent writes. Calendar dates are local ISO strings. Use integer paise and BigInt for proportional allocation. Generate exports and email previews on demand. SMTP is optional. Optimize initially for one person's ledger fitting in memory.

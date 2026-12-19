@@ -1,0 +1,13 @@
+import type { RequestHandler } from "express";
+import { list, today } from "../../db.js";
+import { budgets, due } from "./planning.js";
+import { dashboard } from "./service.js";
+export const overview: RequestHandler = async (req, r) => {
+  const d = await dashboard(req.query);
+  const month = String(req.query.month || today().slice(0, 7));
+  r.json({
+    ...d,
+    budgets: budgets(month, await list("budgets"), d.transactions),
+    recurring: (await list("recurring")).map((s) => ({ ...s, next: due(s) })),
+  });
+};

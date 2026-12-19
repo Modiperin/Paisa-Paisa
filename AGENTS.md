@@ -1,0 +1,1 @@
+Read docs/REQUIREMENTS.md and docs/ARCHITECTURE.md before work. Follow the six phases and record checks and gaps. Keep financial domains independent. Derive balances from validated integer paise. Never commit private files or credentials. Run npm run check and npm test after changes. Use only disposable databases in tests.

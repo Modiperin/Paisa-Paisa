@@ -1,0 +1,10 @@
+{$PAISA_HOST} {
+  handle /api/* {
+    reverse_proxy 127.0.0.1:5000
+  }
+  handle {
+    root * {$PAISA_PUBLIC}
+    try_files {path} /index.html
+    file_server
+  }
+}

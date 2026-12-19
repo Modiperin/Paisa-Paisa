@@ -1,0 +1,48 @@
+# Dependencies, build output and caches
+node_modules/
+dist/
+.vite/
+.cache/
+*.tsbuildinfo
+.eslintcache
+
+# Local configuration and credentials
+.env*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# MongoDB data and private attachments
+/database/
+*.bson
+*.archive
+uploads/
+
+# Financial exports and backups. Keep server/src/modules/reports/ tracked.
+backups/
+/reports/
+/server/reports/
+exports/
+paisa-*.json
+*.csv
+*.xlsx
+*.pdf
+
+# Diagnostics and test artifacts
+*.log
+test-results/
+.test*
+playwright-report/
+blob-report/
+coverage/
+
+# Local tooling and OS files
+/.github/modernize/.runtime/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

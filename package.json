@@ -1,0 +1,30 @@
+{
+  "name": "paisa-paisa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup":"node scripts/setup.mjs",
+    "mongo": "node scripts/mongo.mjs",
+    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
+    "check": "eslint client/src server/src && tsc --noEmit",
+    "e2e": "playwright test",
+    "test": "vitest run server/src",
+    "build": "tsc && vite build client",
+    "start": "node --env-file=server/.env dist/server/src/index.js"
+  },
+  "dependencies": {
+    "typescript": "~5.8.3",
+    "prettier": "3.10.3",
+    "eslint": "^9",
+    "typescript-eslint": "8.76.0",
+    "vitest": "^3",
+    "@playwright/test": "1.66.1",
+    "concurrently": "10.1.0",
+    "tsx": "4.23.16",
+    "@types/node": "22"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ]
+}
