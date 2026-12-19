@@ -92,4 +92,5 @@ export default async function handler(
   } else if (!res.writableEnded) {
     res.end();
   }
+  }
 }
