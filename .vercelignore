@@ -8,7 +8,9 @@
 database
 **/uploads
 **/backups
-reports
+# Exclude generated reports while keeping server/src/modules/reports.
+/reports/
+/server/reports/
 **/exports
 *.log
 .test*
