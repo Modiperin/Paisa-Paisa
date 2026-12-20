@@ -49,7 +49,10 @@ export function ExpenseCard({
             </small>
           </div>
         </div>
-        <strong>{money(amount)}</strong>
+        <div>
+          <small>Expense total</small>
+          <strong>{money(amount)}</strong>
+        </div>
       </div>
       <details className="bill-breakdown">
         <summary className="bill-summary">

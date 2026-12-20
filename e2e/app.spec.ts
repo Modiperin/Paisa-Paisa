@@ -16,6 +16,11 @@ test("desktop and mobile ledgers", async ({ page }) => {
     JWT_SECRET: randomUUID(),
     APP_PASSWORD: password,
     NODE_ENV: "test",
+    SPLIT_CONTACTS_JSON: JSON.stringify([
+      { name: "Friend", email: "friend@example.org" },
+      { name: "Friend Two", email: "two@example.org" },
+      { name: "Missing Address" },
+    ]),
   });
   const server = app()
     .use(express.static("client/dist"))
@@ -24,7 +29,14 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await seed();
     page.on("pageerror", (e) => console.error(e.message));
     await page.goto("/");
-    await page.locator("input[type=password]").fill(password);
+    await page.setViewportSize({ width: 375, height: 667 });
+    const passwordField = page.locator("input[type=password]");
+    await expect(passwordField).toHaveCSS("font-size", "16px");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await passwordField.fill(password);
     await page.getByText("Sign in").click();
     await page.getByText("Create your first account", { exact: false }).click();
     await page.getByText("Add account", { exact: true }).first().click();
@@ -37,14 +49,37 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await page.getByText("Add account", { exact: true }).first().click();
     await expect(dialog.getByLabel("name", { exact: true })).toHaveValue("");
     await dialog.getByLabel("name", { exact: true }).fill("Pocket");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      "**/api/personal/accounts",
+      async (route) => {
+        await gate;
+        await route.continue();
+      },
+      { times: 1 },
+    );
     await dialog.getByText("Save").click();
+    try {
+      await expect(dialog.locator(".write-status")).toBeVisible();
+      await expect(dialog.getByText("Saving…")).toBeDisabled();
+    } finally {
+      release();
+    }
+    await expect(page.locator(".write-status")).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: /Pocket/ }).first(),
     ).toBeVisible();
+    await expect(page.getByText("Current balance").first()).toBeVisible();
     await page.keyboard.press("Control+i");
     await expect(dialog.getByLabel("amount")).toBeFocused();
     await page.keyboard.press("Escape");
     await page.getByText("Dashboard", { exact: true }).first().click();
+    await expect(
+      page.getByRole("heading", { name: "Recent transactions" }),
+    ).toBeVisible();
     const addExpense = page.getByRole("button", {
       name: "+ Expense",
       exact: true,
@@ -171,24 +206,57 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await page.keyboard.press("Control+i");
     await expect(dialog).toHaveCount(0);
     await page.getByText("Create group").first().click();
+    await expect(dialog.getByLabel("name")).toHaveCSS("font-size", "16px");
     await dialog.getByLabel("name").fill("Goa");
     await dialog.getByText("Save").click();
     await expect(page.getByRole("heading", { name: "Goa" })).toBeVisible();
     await page.getByRole("button", { name: "Add member" }).click();
-    await dialog.getByLabel("name").fill("Friend");
-    await dialog.getByLabel("email").fill("friend@example.org");
+    const memberName = dialog.getByLabel("name", { exact: true });
+    const memberEmail = dialog.getByLabel("email", { exact: true });
+    const choices = dialog.getByRole("group", { name: "Suggested members" });
+    await memberName.fill("fRi");
+    await expect(choices.getByRole("button")).toHaveCount(2);
+    await choices.getByText("two@example.org").click();
+    await expect(memberEmail).toHaveValue("two@example.org");
+    await memberName.fill("missing");
+    await expect(memberEmail).toHaveValue("");
+    await choices.getByText("Missing Address").click();
+    await expect(memberEmail).toHaveValue("");
+    await memberName.fill("friend@");
+    await choices.getByText("friend@example.org").click();
+    await expect(memberName).toHaveValue("Friend");
+    await expect(memberEmail).toHaveValue("friend@example.org");
     await dialog.getByText("Save").click();
-    await expect(page.getByRole("heading", { name: /Friend/ })).toBeVisible();
+    const spending = page.getByRole("table", { name: "Spending by member" });
+    await expect(spending.getByRole("row", { name: /Friend/ })).toBeVisible();
     await page.getByRole("button", { name: "Add expense" }).click();
     await dialog.getByLabel("title").fill("Dinner");
     await dialog.getByLabel("amount").fill("1200");
     await dialog.getByText("Save").click();
     await expect(page.getByText(/Friend pays Me/)).toBeVisible();
+    await expect(
+      spending.getByRole("row", { name: /Friend/ }).getByRole("cell"),
+    ).toHaveText(["₹600.00", "₹0.00"]);
+    await expect(
+      spending.getByRole("row", { name: /You/ }).getByRole("cell"),
+    ).toHaveText(["₹600.00", "₹1,200.00"]);
+    await expect(page.locator(".metric")).toHaveText([
+      "Total group cost₹1,200.00",
+      "Your share₹600.00",
+      "You paid upfront₹1,200.00",
+      "To receive₹600.00",
+    ]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
     await page.getByRole("button", { name: "Add member" }).click();
+    await memberName.fill("friend");
+    await expect(choices.getByRole("button")).toHaveCount(1);
+    await expect(choices.getByText("two@example.org")).toBeVisible();
     await dialog.getByLabel("name").fill("Karan");
     await dialog.getByLabel("email").fill("karan@example.org");
     await dialog.getByText("Save").click();
-    await expect(page.getByRole("heading", { name: /Karan/ })).toBeVisible();
+    await expect(spending.getByRole("row", { name: /Karan/ })).toBeVisible();
     await page.getByRole("button", { name: "Add expense" }).click();
     await dialog.getByLabel("title").fill("Hotel");
     await dialog.getByLabel("amount").fill("1783.15");
@@ -207,6 +275,11 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await expect(dialog.getByLabel("Karan paid")).toHaveValue("1083.15");
     await dialog.getByText("Save").click();
     await expect(dialog).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(
+      spending.getByRole("row", { name: /Karan/ }).getByRole("cell"),
+    ).toHaveText(["₹594.38", "₹1,083.15", "To receive ₹488.77"]);
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("link", { name: /^expenses$/i }).click();
     const breakdown = page.getByRole("table", {
       name: "Hotel contributions and shares",

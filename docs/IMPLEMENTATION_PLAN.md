@@ -31,9 +31,32 @@ Checks indicate implemented local workflows. Production validation remains open.
 
 - [x] Verified outside dismissal in Money Manager and Split Bills at desktop and mobile widths. Inside clicks preserved the draft and reopening a dismissed account form cleared it. Checks, 14 server tests, build and browser tests passed locally.
 
+## Save feedback, card labels and shared names
+
+- [x] Phase 1. The API helper and app shell track pending writes, including uploads and requests inside native dialogs.
+- [x] Phase 2. Personal account, category and history views label balances, status and daily totals.
+- [x] Phase 3. Budget and recurring cards separate amounts, limits and schedule details.
+- [x] Phase 4. Split Bills distinguishes group spending, personal obligations, member totals and payment history.
+- [x] Phase 5. Email and statement routes resolve the mapped member's default “Me” from the payment profile. Without a display name they use “Group organizer”. Custom participant names stay intact.
+- [x] Phase 6. Mobile styles account for safe areas, touch controls and scrolling dialogs. No database, endpoint or calculation changes. Run locally with `npm run dev`.
+- [x] `npm run check`, `npm test` (14 tests on disposable databases with mocked SMTP) and `npm run build` passed.
+- [x] `npm run e2e` passed in Edge and Playwright WebKit with desktop, 375px and 390px viewports. The test holds an account POST open to check the loader. Set `PAISA_WEBKIT=1` with Playwright WebKit installed to repeat the touch browser run.
+- [ ] Check the on-screen keyboard, notch and home indicator on physical iPhones.
+
+## Split Bills overview follow-up
+
+- [x] Phases 4 and 6. Split Page.tsx and expenses.css now compare each member’s cost, upfront payment and balance above the report links. Settlement details remain under Balances. The other phases, API, database and calculations are unchanged.
+- [x] Lint, types, 14 server tests and production build passed. Edge and WebKit passed the updated e2e/app.spec.ts checks for mobile totals, desktop contributions and multiple payers. Physical iPhone verification remains open.
+
+## Member suggestions
+
+- [x] Phases 1 and 4. Split routes protect GET /api/split/contacts with the existing session. Split Page.tsx and expenses.css support searching by name or email, selecting a contact and manually entering missing details. No database changes or effects on phases 2, 3 or 5.
+- [x] Phase 6. README documents local and hosted configuration. Checks, 14 server tests, build and Edge and WebKit browser tests passed. Synthetic contacts cover matching, clearing stale emails, missing addresses and excluding existing members.
+- [ ] Hosted installations need a private SPLIT_CONTACTS_JSON value. The local file stays out of version control.
+
 ## Open production checks
 
 - [ ] Validate SMTP with the intended provider and check statement appearance in the target mail client. Review uploaded QR contents manually.
 - [ ] Exercise HTTPS, authenticated database credentials and disaster recovery on the intended deployment. Local development uses loopback only.
 - [ ] For larger datasets, replace client-side pagination and in-memory reporting with bounded queries. Restore is limited to 32 MiB of JSON. Files use MIME and signature checks and size limits. They are not scanned for malware.
-- [ ] Verify additional devices, keyboard-only workflows and long multilingual reports. Current browser automation covers Edge at desktop and mobile widths. The app uses a local shadcn-style button built with Radix Slot and CVA and native form controls and dialogs.
+- [ ] Verify additional devices, keyboard-only workflows and long multilingual reports. The app uses a local shadcn-style button built with Radix Slot and CVA and native form controls and dialogs.

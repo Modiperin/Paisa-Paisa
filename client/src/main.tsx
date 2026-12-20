@@ -1,5 +1,6 @@
 import { SettingsPage } from "./features/settings/Page";
 import { Split } from "./features/split/Page";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { useState, lazy, Suspense } from "react";
 import { BrowserRouter, Link, Navigate, useLocation } from "react-router-dom";
@@ -7,6 +8,7 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { useForm } from "react-hook-form";
 import {
+  LoaderCircle,
   Wallet,
   Menu,
   Moon,
@@ -23,7 +25,7 @@ import {
   UserCircle,
 } from "lucide-react";
 import { Toaster } from "sonner";
-import { api, cache } from "./services/api";
+import { api, cache, usePendingWrites } from "./services/api";
 import { Button } from "./components/ui/button";
 import "@fontsource-variable/inter";
 import "./style.css";
@@ -37,6 +39,18 @@ const brand = (
     <Wallet /> paisa-paisa💵🗓️
   </strong>
 );
+function WriteStatus() {
+  const pending = usePendingWrites();
+  if (!pending) return null;
+  // Native modal dialogs sit above the document and make it inert.
+  return createPortal(
+    <div className="write-status" role="status">
+      <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+      Working…
+    </div>,
+    document.querySelector("dialog[open]") ?? document.body,
+  );
+}
 function Loading() {
   return (
     <div role="status" className="animate-pulse p-8 grid gap-4">
@@ -235,6 +249,7 @@ createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={cache}>
     <BrowserRouter>
       <Shell />
+      <WriteStatus />
       <Toaster richColors />
     </BrowserRouter>
   </QueryClientProvider>,

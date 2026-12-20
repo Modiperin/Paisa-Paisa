@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, base, save } from "../../services/api";
-import { Fields, money, type R } from "../../components/records";
+import { Details, Fields, money, type R } from "../../components/records";
 export function Reports({
   entry,
   path,
@@ -267,9 +267,19 @@ export function Reports({
         <>
           <h2>Email history</h2>
           {history.data?.map((x: R) => (
-            <p key={x._id}>
-              {x.sentAt || x.createdAt} · {x.email} · {x.subject} · {x.status}{" "}
-              {x.groupPdf && " · Full group PDF "} {x.reason}
+            <div key={x._id} className="border-t pt-3">
+              <b>{x.subject}</b>
+              <Details
+                values={{
+                  Recipient: x.email,
+                  Status: x.status,
+                  [x.sentAt ? "Sent" : "Created"]: new Date(
+                    x.sentAt || x.createdAt,
+                  ).toLocaleString("en-IN"),
+                  ...(x.groupPdf ? { Attachment: "Full group PDF" } : {}),
+                }}
+              />
+              {x.reason}
               {x.status === "Failed" && (
                 <button
                   onClick={() =>
@@ -279,7 +289,7 @@ export function Reports({
                   Retry preview
                 </button>
               )}
-            </p>
+            </div>
           ))}
         </>
       )}

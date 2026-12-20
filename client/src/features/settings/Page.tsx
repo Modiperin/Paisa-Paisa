@@ -55,6 +55,7 @@ export function SettingsPage({ page = "payment" }: { page?: string }) {
           >
             Save profile
           </button>
+          <h2>Payment QR preview</h2>
           <label>
             Preview amount (₹)
             <input
@@ -86,6 +87,7 @@ export function SettingsPage({ page = "payment" }: { page?: string }) {
       )}
       {page === "email" && (
         <article className="card">
+          <h2>Email delivery</h2>
           SMTP credentials are managed on the server.
           <button
             onClick={async () => {

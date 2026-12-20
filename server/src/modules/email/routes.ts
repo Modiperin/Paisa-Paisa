@@ -15,9 +15,8 @@ import {
   uuid,
 } from "../../db.js";
 import { statementPayment } from "../statements/payment.js";
-import { ledger } from "../split/service.js";
 import { settings } from "../settings/profile.js";
-import { report, rupees } from "../statements/routes.js";
+import { report, rupees, statementLedger } from "../statements/routes.js";
 model(
   "logs",
   "split_email_logs",
@@ -108,7 +107,7 @@ mail.post(
     const o = options.parse(req.body),
       groupId = id.parse(req.params.groupId),
       participant = id.parse(req.params.member),
-      d = await ledger(groupId);
+      d = await statementLedger(groupId);
     const m = d.members.find((x) => x._id === participant),
       b = d.balances.find((x) => x.id === participant);
     ensure(m?.email && b, "Set a participant email first");
@@ -176,6 +175,7 @@ mail.post(
           o.request,
           m.email,
           m.name,
+          who(d.group.me),
           b,
           lines,
           amount,
@@ -228,9 +228,11 @@ mail.post(
         filename: "statement.xlsx",
         content: await report(d, "excel", participant),
       });
-    const latest = await ledger(groupId);
+    const latest = await statementLedger(groupId);
     ensure(
       +latest.group.updatedAt === +d.group.updatedAt &&
+        latest.members.find((x) => x._id === d.group.me)?.name ===
+          who(d.group.me) &&
         JSON.stringify(
           await statementPayment(latest, participant, o.request),
         ) === JSON.stringify(payment),

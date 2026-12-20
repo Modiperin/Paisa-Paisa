@@ -49,8 +49,14 @@ function totals(items: R[]) {
   }
   return (
     <>
-      <span className="Income">{money(income)}</span>
-      <span className="Expense">{money(expense)}</span>
+      <span className="Income">
+        <small>Income</small>
+        {money(income)}
+      </span>
+      <span className="Expense">
+        <small>Expenses</small>
+        {money(expense)}
+      </span>
     </>
   );
 }
@@ -428,10 +434,10 @@ export function History({
             Income<p className="Income">{money(income)}</p>
           </div>
           <div>
-            Exp.<p className="Expense">{money(expense)}</p>
+            Expenses<p className="Expense">{money(expense)}</p>
           </div>
           <div>
-            Total<p>{money(income - expense)}</p>
+            Net<p>{money(income - expense)}</p>
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ import {
   Delete,
   Fields,
   Stats,
+  Details,
   Empty,
   money,
   active,
@@ -17,6 +18,58 @@ import {
 import { Reports } from "./Reports";
 import { ExpenseEditor } from "./ExpenseEditor";
 const root = "/split/groups";
+type Contact = { name: string; email: string };
+function MemberSuggestions({
+  draft,
+  members,
+  select,
+}: {
+  draft: R;
+  members: R[];
+  select: (person: Contact) => void;
+}) {
+  const query = (draft.name || "").trim().toLowerCase();
+  const { data, isLoading, isError } = useQuery<Contact[]>({
+    queryKey: ["split-contacts"],
+    queryFn: () => api("/split/contacts"),
+    enabled: !!query,
+    staleTime: 300000,
+  });
+  if (!query) return null;
+  if (isLoading) return <small role="status">Looking up members…</small>;
+  if (isError)
+    return <small>Suggestions unavailable. Enter details manually.</small>;
+  const matches = data?.filter(
+    (person) =>
+      (person.name.toLowerCase().includes(query) ||
+        person.email.toLowerCase().includes(query)) &&
+      !(draft.name === person.name && draft.suggestedEmail === person.email) &&
+      !members.some((m) =>
+        person.email
+          ? m.email?.toLowerCase() === person.email.toLowerCase()
+          : m.name.toLowerCase() === person.name.toLowerCase(),
+      ),
+  );
+  if (!matches?.length) return null;
+  return (
+    <div
+      className="member-suggestions"
+      role="group"
+      aria-label="Suggested members"
+    >
+      {matches.map((person) => (
+        <button
+          key={person.email || person.name}
+          type="button"
+          onClick={() => select(person)}
+        >
+          <b>{person.name}</b>
+          <small>{person.email || "Email missing · enter manually"}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
 export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
   const nav = useNavigate();
   const importOptions = useImportOptions(id, tab === "expenses");
@@ -69,7 +122,7 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
           values={{
             "To receive": receive,
             "To pay": pay,
-            Net: receive - pay,
+            "Net outstanding": receive - pay,
             "Active groups": String(live.length),
           }}
         />
@@ -84,10 +137,14 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
               </p>
             </Link>
             <Link to={root + "/" + x.group._id + "/settlements"}>
-              {money(mine(x))} ·{" "}
-              {x.suggestions.length
-                ? x.suggestions.length + " pending"
-                : "Settled"}
+              <Details
+                values={{
+                  [mine(x) < 0 ? "You owe" : "You receive"]: mine(x)
+                    ? money(Math.abs(mine(x)))
+                    : "Settled",
+                  "Pending payments": x.suggestions.length,
+                }}
+              />
             </Link>
           </article>
         ))}
@@ -104,8 +161,15 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
               to={root + "/" + x.groupId + "/expenses"}
               key={x._id}
             >
-              {x.date} · {x.group} / {x.title}
-              <b>{money(x.amount)}</b>
+              <div>
+                <b>{x.title}</b>
+                <p>
+                  <small>
+                    {x.group} · {x.date}
+                  </small>
+                </p>
+              </div>
+              <Details values={{ "Expense total": money(x.amount) }} />
             </Link>
           ))}
       </>
@@ -127,15 +191,47 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
       path={path + "/members"}
       record={record}
       label={record ? "Edit" : "Add member"}
-      fields={{
-        name: "text",
-        email: "email",
-        phone: "tel",
-        upi: "text",
-        color: "color",
-        archived: "check",
+      fields={{ name: "text" }}
+      initialFocus="name"
+      onFieldsChange={(previous, next) => {
+        if (
+          !record &&
+          previous.suggestedEmail &&
+          previous.email === previous.suggestedEmail
+        )
+          return { ...next, email: "", suggestedEmail: undefined };
+        return next;
       }}
-    />
+      convert={(data) => {
+        delete data.suggestedEmail;
+        return data;
+      }}
+    >
+      {(draft, set) => (
+        <>
+          {!record && (
+            <MemberSuggestions
+              draft={draft}
+              members={members}
+              select={(person) =>
+                set({ ...draft, ...person, suggestedEmail: person.email })
+              }
+            />
+          )}
+          <Fields
+            fields={{
+              email: "email",
+              phone: "tel",
+              upi: "text",
+              color: "color",
+              archived: "check",
+            }}
+            v={draft}
+            set={set}
+          />
+        </>
+      )}
+    </Editor>
   );
   const settlement = (record?: R, values?: R) => (
     <Editor
@@ -165,6 +261,14 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
     />
   );
   const overview = tab === "overview";
+  const self = balances.find((b: R) => b.id === g.me);
+  const remaining = (b: R) => (
+    <span className={b.net > 0 ? "plus" : b.net < 0 ? "minus" : ""}>
+      {b.net
+        ? (b.net > 0 ? "To receive " : "To pay ") + money(Math.abs(b.net))
+        : "Settled"}
+    </span>
+  );
   return (
     <>
       <h1>
@@ -191,13 +295,17 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
       </div>
       {overview && (
         <>
-          <p>{g.description}</p>
+          {g.description && <p>{g.description}</p>}
           <Stats
             values={{
-              Spent: entry.total,
-              "My balance": mine(entry),
-              Members: String(members.length),
-              Status: suggestions.length ? "Pending" : "Settled",
+              "Total group cost": entry.total,
+              "Your share": self.share,
+              "You paid upfront": self.paid,
+              [self.net > 0
+                ? "To receive"
+                : self.net < 0
+                  ? "To pay"
+                  : "Your balance"]: self.net ? Math.abs(self.net) : "Settled",
             }}
           />
           <div className="row">
@@ -205,6 +313,63 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
             {member()}
             {settlement()}
           </div>
+          <article className="card spending">
+            <div className="row">
+              <h2>Spending by member</h2>
+              <small>
+                {members.length} {members.length === 1 ? "member" : "members"} ·{" "}
+                {expenses.length}{" "}
+                {expenses.length === 1 ? "expense" : "expenses"}
+              </small>
+            </div>
+            <p>
+              Each person’s share is their part of the total cost. Paid upfront
+              is what they covered for the group.
+            </p>
+            <table aria-label="Spending by member">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Share of cost</th>
+                  <th>Paid upfront</th>
+                  <th>Still due</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[self, ...balances.filter((b: R) => b.id !== g.me)].map(
+                  (b: R) => (
+                    <tr key={b.id}>
+                      <th scope="row">
+                        {b.id === g.me
+                          ? b.name === "Me"
+                            ? "You"
+                            : b.name + " (you)"
+                          : b.name}
+                        <small>{remaining(b)}</small>
+                      </th>
+                      <td>{money(b.share)}</td>
+                      <td>{money(b.paid)}</td>
+                      <td>{remaining(b)}</td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Group total</th>
+                  <td>{money(entry.total)}</td>
+                  <td>{money(entry.total)}</td>
+                  <td>{suggestions.length ? "Pending" : "Settled"}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <div className="row">
+              <small>Settlements only change what’s still due.</small>
+              <Link className="plus" to={path + "/balances"}>
+                View payments sent and received →
+              </Link>
+            </div>
+          </article>
           <div className="card row">
             <div>
               <h2>Full group report</h2>
@@ -240,8 +405,17 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
           {member()}
           {members.map((m: R) => (
             <article className="card row" key={m._id}>
-              {m.name} {g.me === m._id ? "(me)" : ""}{" "}
-              {m.archived ? "Archived" : ""} {m.email}
+              <div className="grow">
+                <h2>
+                  {m.name} {g.me === m._id ? "(you)" : ""}
+                </h2>
+                <Details
+                  values={{
+                    Email: m.email || "Not provided",
+                    Status: m.archived ? "Archived" : "Active",
+                  }}
+                />
+              </div>
               {member(m)}
               <Delete path={path + "/members/" + m._id} />
             </article>
@@ -282,17 +456,21 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
             ))}
         </>
       )}
-      {(overview || tab === "balances") &&
+      {tab === "balances" &&
         balances.map((b: R) => (
           <article className="card" key={b.id}>
             <h2>
               {b.name} · {b.net > 0 ? "Receive" : b.net < 0 ? "Pay" : "Settled"}{" "}
               {money(Math.abs(b.net))}
             </h2>
-            <p>
-              Paid {money(b.paid)} · Share {money(b.share)} · Sent{" "}
-              {money(b.sent)} · Received {money(b.received)}
-            </p>
+            <Details
+              values={{
+                "Expenses paid": money(b.paid),
+                "Expense share": money(b.share),
+                "Payments sent": money(b.sent),
+                "Payments received": money(b.received),
+              }}
+            />
           </article>
         ))}
       {(overview || tab === "balances" || tab === "settlements") && (
@@ -300,7 +478,10 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
           <h2>{suggestions.length ? "Suggested payments" : "Fully settled"}</h2>
           {suggestions.map((s: R) => (
             <div className="card row" key={s.sender + s.receiver}>
-              {name(s.sender)} pays {name(s.receiver)} {money(s.amount)}
+              <b>
+                {name(s.sender)} pays {name(s.receiver)}
+              </b>
+              <Details values={{ "Amount due": money(s.amount) }} />
               {settlement(undefined, s)}
             </div>
           ))}
@@ -312,8 +493,19 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
           <h2>Recorded payments</h2>
           {settlements.map((s: R) => (
             <div className="card row" key={s._id}>
-              {s.date} · {name(s.sender)} → {name(s.receiver)} {money(s.amount)}{" "}
-              · {s.method} {s.reference}
+              <div className="grow">
+                <h2>
+                  {name(s.sender)} paid {name(s.receiver)}
+                </h2>
+                <Details
+                  values={{
+                    Amount: money(s.amount),
+                    Date: s.date,
+                    Method: s.method,
+                    ...(s.reference ? { Reference: s.reference } : {}),
+                  }}
+                />
+              </div>
               {settlement(s)}
               <Delete path={path + "/settlements/" + s._id} />
             </div>

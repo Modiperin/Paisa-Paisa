@@ -38,6 +38,7 @@ it("protects reads and writes and clears the cookie", async () => {
     APP_PASSWORD: "test",
   });
   const a = request.agent(app());
+  await a.get("/api/split/contacts").expect(401);
   await a.get("/api/personal/dashboard").expect(401);
   await a.post("/api/auth/login").expect(403);
   await a

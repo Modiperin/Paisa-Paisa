@@ -19,11 +19,23 @@ export function minor(v: any) {
   const [a, b = ""] = String(v).replace("-", "").split(".");
   return (String(v).startsWith("-") ? -1 : 1) * Number(a + b.padEnd(2, "0"));
 }
+export function Details({ values }: { values: Record<string, ReactNode> }) {
+  return (
+    <dl className="record-details">
+      {Object.entries(values).map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 export function Stats({ values }: { values: R }) {
   return (
     <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
       {Object.entries(values).map(([k, v]) => (
-        <div className="card" key={k}>
+        <div className="card metric" key={k}>
           <small>{k}</small>
           <div
             className={
@@ -259,7 +271,9 @@ export function Editor({
             <button type="button" onClick={() => ref.current?.close()}>
               Cancel
             </button>
-            <Button disabled={busy || (canSave && !canSave(v))}>Save</Button>
+            <Button disabled={busy || (canSave && !canSave(v))}>
+              {busy ? "Saving…" : "Save"}
+            </Button>
           </div>
         </form>
       </dialog>

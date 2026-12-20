@@ -157,6 +157,7 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     );
     const url = path + "members/" + m._id + "/email/";
     const preview = await send(url + "preview", { request: true });
+    expect(preview.text).toContain("Friend pays Owner INR 500.00");
     expect(preview.payment.uri).toContain("pa=owner%40upi&pn=Owner&am=500.00");
     const rejected = {
       code: "EAUTH",
@@ -318,6 +319,8 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     await send(req + "send", { ...statement, confirm: true });
     const delivered = sendMail.mock.calls.at(-1)![0];
     expect(delivered.attachments[0].content.equals(image)).toBe(true);
+    expect(delivered.text).toContain("pays Owner INR 500.00");
+    expect(delivered.html).toContain("pays Owner INR 500.00");
     expect(delivered.html).toContain("cid:payment@paisa");
     expect(delivered.attachments[1].content.toString("latin1")).toContain(
       "/Subtype /Image",

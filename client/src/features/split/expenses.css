@@ -83,3 +83,81 @@
     font-size: 12px;
   }
 }
+
+.spending h2 {
+  margin: 0;
+}
+.spending p {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.spending table {
+  width: 100%;
+  table-layout: fixed;
+  margin-block: 14px;
+  text-align: right;
+}
+.spending th,
+.spending td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.spending th:first-child {
+  text-align: left;
+}
+.spending thead {
+  font-size: 13px;
+  color: var(--muted);
+}
+.spending tbody td:nth-child(2) {
+  font-weight: 650;
+}
+.spending tbody tr:first-child {
+  background: var(--soft);
+}
+.spending tfoot {
+  font-weight: 700;
+  background: var(--bg);
+}
+.spending th small {
+  display: none;
+}
+@media (max-width: 719px) {
+  .spending tr > :last-child {
+    display: none;
+  }
+  .spending th small {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .spending th,
+  .spending td {
+    padding: 10px 4px;
+  }
+  .spending table {
+    font-size: 13px;
+  }
+  .spending thead {
+    font-size: 12px;
+  }
+}
+
+.member-suggestions {
+  margin-top: -12px;
+  max-height: min(30dvh, 220px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.member-suggestions button {
+  width: 100%;
+  display: grid;
+  gap: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.member-suggestions button:focus-visible {
+  outline-offset: -3px;
+  background: var(--soft);
+}

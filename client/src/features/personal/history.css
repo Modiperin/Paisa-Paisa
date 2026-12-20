@@ -168,6 +168,10 @@
 .day-line [data-day="6"] {
   background: #387ecb;
 }
+.day-line > span small {
+  display: block;
+  font-size: 11px;
+}
 .day-line > span,
 .entry > span:last-child {
   text-align: right;
@@ -252,6 +256,7 @@
     padding-bottom: calc(142px + env(safe-area-inset-bottom));
   }
   .ledger-head {
+    padding-top: env(safe-area-inset-top);
     position: sticky;
     top: 0;
     z-index: 2;

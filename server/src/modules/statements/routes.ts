@@ -2,9 +2,22 @@ import { summaryPdf } from "./summary.js";
 import { statementPayment, type Payment } from "./payment.js";
 import ExcelJS from "exceljs";
 import { Router } from "express";
-import { ensure, total, today, id, type Row } from "../../db.js";
+import { ensure, list, total, today, id, type Row } from "../../db.js";
 import { ledger } from "../split/service.js";
 type Ledger = Awaited<ReturnType<typeof ledger>>;
+// Resolve the private shortcut only on the fresh ledger used for sharing.
+export async function statementLedger(groupId: string) {
+  const d = await ledger(groupId);
+  const owner = d.members.find((x) => x._id === d.group.me);
+  if (owner && /^me$/i.test(owner.name.trim())) {
+    const display = (await list("profile"))[0]?.name?.trim();
+    owner.name =
+      display && !/^me$/i.test(display) ? display : "Group organizer";
+    const balance = d.balances.find((b) => b.id === owner._id);
+    if (balance) balance.name = owner.name;
+  }
+  return d;
+}
 export const rupees = (n: number) => "INR " + (n / 100).toFixed(2);
 export function tables(d: Ledger, member?: string) {
   const name = (id: string) => d.members.find((m) => m._id === id)!.name;
@@ -168,7 +181,7 @@ reports.get(
   async (req, r) => {
     const format = String(req.params.format);
     const file = await report(
-      await ledger(id.parse(req.params.groupId)),
+      await statementLedger(id.parse(req.params.groupId)),
       format,
       req.params.member ? id.parse(req.params.member) : undefined,
     );

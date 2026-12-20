@@ -53,3 +53,9 @@ For Vercel, follow the [Vercel and MongoDB Atlas setup guide](docs/VERCEL.md). T
 Build with npm run build and start the API using npm start. Use a private authenticated replica set, a strong bcrypt hash, a separate JWT secret, NODE_ENV=production and an HTTPS CLIENT_URL. Set PAISA_HOST to the domain and PAISA_PUBLIC to the absolute client/dist directory for deploy/Caddyfile. Run Caddy with that file to terminate HTTPS and serve the SPA and API on one origin. Expose only Caddy. Keep database, source, environment files and backups outside the web root. Use one API process. Rotate JWT_SECRET to invalidate all existing cookies.
 
 [Requirements](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Progress and limitations](docs/IMPLEMENTATION_PLAN.md)
+
+## Private Split Bills suggestions
+
+In Add member, type part of a name or email in Name and select a match to fill both fields. Saving adds only that person to the current group.
+
+The authenticated GET /api/split/contacts route reads server/.env.split-contacts.json locally. Use a JSON array such as `[{"name":"Example Member","email":"member@example.org"}]`. Email is optional. Keep the file private and outside version control. For hosted deployments, set the server-only SPLIT_CONTACTS_JSON variable to the same JSON array. This overrides the file. Suggestions are optional and separate from group backups.

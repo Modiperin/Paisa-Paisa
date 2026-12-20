@@ -1,11 +1,22 @@
 /// <reference types="vite/client" />
 import { QueryClient } from "@tanstack/react-query";
+import { create } from "zustand";
 import { toast } from "sonner";
 export const cache = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
 export const base = import.meta.env.VITE_API_BASE || "/api";
 export async function api(path: string, method = "GET", data?: unknown) {
+  if (method === "GET") return request(path, method, data);
+  usePendingWrites.setState((n) => n + 1);
+  try {
+    return await request(path, method, data);
+  } finally {
+    usePendingWrites.setState((n) => n - 1);
+  }
+}
+export const usePendingWrites = create<number>(() => 0);
+async function request(path: string, method: string, data?: unknown) {
   const file = data instanceof FormData;
   const r = await fetch(base + path, {
     credentials: "include",

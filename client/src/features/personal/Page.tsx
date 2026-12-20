@@ -10,6 +10,7 @@ import { api, base, save } from "../../services/api";
 import {
   active,
   Stats,
+  Details,
   Editor,
   Delete,
   Fields,
@@ -460,7 +461,7 @@ export function Personal({ page, id }: { page: string; id?: string }) {
             values={{
               Assets: assets,
               Liabilities: liabilities,
-              Net: assets - liabilities,
+              "Net balance": assets - liabilities,
             }}
           />
         )}
@@ -471,11 +472,20 @@ export function Personal({ page, id }: { page: string; id?: string }) {
               <h2>
                 <span style={{ color: x.color }}>{x.icon}</span> {x.name}
               </h2>
-              {x.type} {x.archived && "· Archived"}
-              <p>{x.description || x.subcategories}</p>
+              <Details
+                values={{
+                  Type: x.type,
+                  Status: x.archived ? "Archived" : "Active",
+                  ...(accounts ? { "Current balance": money(x.balance) } : {}),
+                  ...(x.description ? { Description: x.description } : {}),
+                  ...(x.subcategories
+                    ? { Subcategories: x.subcategories }
+                    : {}),
+                }}
+              />
               {accounts && (
                 <Link className="plus" to={path + "/" + x._id}>
-                  {money(x.balance)} · Transactions →
+                  View transactions →
                 </Link>
               )}
               <div className="row">
@@ -537,7 +547,15 @@ export function Personal({ page, id }: { page: string; id?: string }) {
             max="100"
           />
           <div className="row">
-            {money(b.spent)} of {money(b.amount)} · {money(b.remaining)} left{" "}
+            <Details
+              values={{
+                Budget: money(b.amount),
+                Spent: money(b.spent),
+                [b.remaining < 0 ? "Over budget" : "Remaining"]: money(
+                  Math.abs(b.remaining),
+                ),
+              }}
+            />
             {page === "budgets" && (
               <>
                 {budget(b)}
@@ -587,8 +605,16 @@ export function Personal({ page, id }: { page: string; id?: string }) {
         {editor()}
         {d.recurring.map((x: R) => (
           <div className="card row" key={x._id}>
-            {x.title} · {money(x.amount)} ·{" "}
-            {x.paused ? "Paused" : "Next " + x.next}
+            <div className="grow">
+              <h2>{x.title}</h2>
+              <Details
+                values={{
+                  [x.type]: money(x.amount),
+                  Frequency: x.frequency,
+                  "Next date": x.paused ? "Paused" : x.next,
+                }}
+              />
+            </div>
             {x.confirm &&
               !x.paused &&
               x.next <= d.today &&
@@ -691,7 +717,7 @@ export function Personal({ page, id }: { page: string; id?: string }) {
           "Current balance": assets - liabilities,
           Income: income,
           Expenses: expense,
-          Net: income - expense,
+          "Net income": income - expense,
         }}
       />
       {(dash || page === "statistics") && (
@@ -774,7 +800,7 @@ export function Personal({ page, id }: { page: string; id?: string }) {
           return (
             <div key={date}>
               <small>
-                {date} · +{money(sum("Income", group))} / −
+                {date} · Income {money(sum("Income", group))} · Expenses{" "}
                 {money(sum("Expense", group))}
               </small>
               {slice
@@ -787,8 +813,10 @@ export function Personal({ page, id }: { page: string; id?: string }) {
                     <div>
                       <b>{t.title}</b>
                       <p>
-                        {find(t.account)} ·{" "}
-                        {find(t.category) || "→ " + find(t.destination)}{" "}
+                        Account · {find(t.account)}{" "}
+                        {t.destination
+                          ? "→ " + find(t.destination)
+                          : " · Category · " + find(t.category)}{" "}
                         {t.time}
                       </p>
                       <small>
