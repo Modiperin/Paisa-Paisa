@@ -6,6 +6,7 @@
   "scripts": {
     "setup":"node scripts/setup.mjs",
     "mongo": "node scripts/mongo.mjs",
+    "dev:local": "node scripts/mongo.mjs --dev",
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "check": "eslint api client/src server/src && tsc --noEmit",
     "e2e": "playwright test",

@@ -301,14 +301,17 @@ export function summaryPdf(
         ),
       ]);
     rows.push([
-      "Balance",
+      member ? "Balance" : "Total paid\nTotal share",
       "",
       "",
       "",
       "",
       ...people.map((m) => {
         const b = balances.find((x) => x.id === m._id);
-        return b ? signed(b.net) : "";
+        if (!b) return "";
+        return member
+          ? signed(b.net)
+          : [signed(b.paid), signed(-b.share)].join("\n");
       }),
     ]);
     const available = width - 64 - fixed.reduce((a, b) => a + b, 0);

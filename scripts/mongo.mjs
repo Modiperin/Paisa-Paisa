@@ -23,7 +23,9 @@ db.on("error", () =>
     "Install mongod on PATH before starting the local replica set.",
   ),
 );
-db.on("exit", (code) => (process.exitCode = code || 0));
+db.on("exit", (code) => {
+  if (code) process.exitCode = code;
+});
 let started = false;
 db.stdout.on("data", async (buffer) => {
   const line = String(buffer);
@@ -48,6 +50,24 @@ db.stdout.on("data", async (buffer) => {
       while (!(await admin.command({ hello: 1 })).isWritablePrimary)
         await new Promise((resolve) => setTimeout(resolve, 500));
       console.log("Local MongoDB replica set ready on 127.0.0.1:27018");
+      if (process.argv.includes("--dev")) {
+        console.log("Using local paisa_paisa data only. No Atlas sync.");
+        const args = [process.env.npm_execpath, "run", "dev"];
+        if (process.argv.includes("--server-only")) args.push("-w", "server");
+        const dev = spawn(process.execPath, args, {
+          windowsHide: true,
+          stdio: "inherit",
+          env: {
+            ...process.env,
+            MONGODB_URI:
+              "mongodb://127.0.0.1:27018/paisa_paisa?replicaSet=rs0&directConnection=true",
+          },
+        });
+        dev.on("exit", (code) => {
+          if (code) process.exitCode = code;
+          db.kill();
+        });
+      }
     } catch {
       console.error("Could not initialize rs0");
       db.kill();

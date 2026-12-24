@@ -54,6 +54,16 @@ Checks indicate implemented local workflows. Production validation remains open.
 - [x] Phase 6. README documents local and hosted configuration. Checks, 14 server tests, build and Edge and WebKit browser tests passed. Synthetic contacts cover matching, clearing stale emails, missing addresses and excluding existing members.
 - [ ] Hosted installations need a private SPLIT_CONTACTS_JSON value. The local file stays out of version control.
 
+## Phase 5 and 6 follow-up — group PDF
+
+- [x] Show paid and share totals separately in the expense summary footer. Individual statements and settlement calculations are unchanged. No API or database changes.
+- [x] `npm run check` and all 15 tests passed, including a PDF text check before and after full settlement. Visual layout was not manually reviewed.
+
+## Phase 1 and 6 follow-up — local development
+
+- [x] Added `dev:local` in package.json and scripts/mongo.mjs and documented it in README.md. No schema or API changes. Local and Atlas databases remain independent.
+- [x] Verified local replica set startup and backend startup with the existing frontend. The homepage returned 200 and the unauthenticated session endpoint returned 401. Checks and 15 tests passed. A fresh combined launch was blocked by the running frontend on port 5173.
+
 ## Open production checks
 
 - [ ] Validate SMTP with the intended provider and check statement appearance in the target mail client. Review uploaded QR contents manually.

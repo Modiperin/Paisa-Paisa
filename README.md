@@ -22,6 +22,14 @@ npm.cmd run dev
 
 Open [localhost on port 5173](http://localhost:5173). Vite proxies /api to the loopback server on port 5000. Keep CLIENT_URL identical to the browser origin. As an alternative to the mongo command, use `docker compose up -d` with the supplied single-node rs0 configuration. Both options use port 27018. Do not run both together. The normal MongoDB service on port 27017 is left alone.
 
+### Run without Atlas
+
+With dependencies, `server/.env` and `mongod` already installed, run `npm.cmd run dev:local` from the repository root. This starts the local replica set and both dev servers. Leave the terminal open and use http://localhost:5173. Stop with Ctrl+C. Do not run a second copy of the app or MongoDB on port 27018.
+
+If the frontend is already running and the backend has stopped, use `npm.cmd run dev:local -- --server-only` to start just MongoDB and the backend.
+
+The command overrides `MONGODB_URI` only for this run. It uses the persistent `paisa_paisa` database in `database/` and your usual login. Local records and Atlas records do not sync. To return to your configured database, stop local mode and run `npm.cmd run dev`.
+
 ## First use
 
 1. Create an account. For a credit card enter the outstanding liability as a positive opening amount. Record card repayments as transfers to that card. Enter subcategories separated by commas.
