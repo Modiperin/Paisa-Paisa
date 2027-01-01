@@ -244,6 +244,18 @@ section,
   color: var(--muted);
   margin-bottom: 3px;
 }
+.member-expenditure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.member-expenditure small {
+  margin: 0;
+}
+.member-expenditure span {
+  min-width: 6rem;
+}
 .record-details dd {
   font-weight: 650;
 }

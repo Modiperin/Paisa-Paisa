@@ -24,17 +24,23 @@ export function useImportOptions(
 }
 
 export function AddToMoneyManager({
-  expense,
-  me,
+  record,
+  amount,
+  payee,
   options,
 }: {
-  expense: R;
-  me: string;
+  record: R;
+  amount?: number;
+  payee?: string;
   options: ReturnType<typeof useImportOptions>;
 }) {
-  const amount = expense.splits.find((s: R) => s.id === me)?.amount;
   const { data } = options;
-  if (data?.imported.has(expense._id))
+  const settlement = payee !== undefined;
+  const source = (settlement ? "settlements/" : "") + record._id;
+  const accounts = settlement
+    ? data?.accounts.filter((a) => a.type === "Bank account")
+    : data?.accounts;
+  if (data?.imported.has(source))
     return (
       <span className="plus flex items-center gap-1">
         <Check /> Added to Money Manager
@@ -45,22 +51,40 @@ export function AddToMoneyManager({
   return (
     <Editor
       label="Add to Money Manager"
-      path={"/personal/split-imports/" + expense.groupId + "/" + expense._id}
-      defaults={{ category: "", account: "" }}
+      path={"/personal/split-imports/" + record.groupId + "/" + source}
+      defaults={{
+        category: "",
+        account: "",
+        ...(settlement && { date: record.date }),
+      }}
       fields={{}}
-      canSave={(v) => Boolean(data && v.category && v.account)}
+      canSave={(v) =>
+        Boolean(data && v.category && v.account && (!settlement || v.date))
+      }
     >
       {(v, set) =>
         v.category !== undefined && (
           <>
             <div>
               <div className="row">
-                <b>{expense.title}</b>
+                <b>{settlement ? "Settlement to " + payee : record.title}</b>
                 <b>{money(amount)}</b>
               </div>
               <small>
-                Your share · {dayjs(expense.date).format("D MMM YYYY")}
+                {settlement ? "Paid" : "Your share"} ·{" "}
+                {dayjs(record.date).format("D MMM YYYY")}
               </small>
+              {data &&
+                [...data.imported].some(
+                  (id) => id.startsWith("settlements/") !== settlement,
+                ) && (
+                  <p role="note">
+                    You’ve already imported{" "}
+                    {settlement ? "expense shares" : "settlements"} from this
+                    group. Check that you’re not counting the same spending
+                    twice.
+                  </p>
+                )}
             </div>
             {!data ? (
               options.isError ? (
@@ -70,15 +94,24 @@ export function AddToMoneyManager({
               ) : (
                 <p>Loading…</p>
               )
-            ) : !data.accounts.length ? (
-              <Link to="/personal/accounts">Create or activate an account</Link>
+            ) : !accounts?.length ? (
+              <Link to="/personal/accounts">
+                {settlement
+                  ? "Create or activate a bank account"
+                  : "Create or activate an account"}
+              </Link>
             ) : !data.categories.length ? (
               <Link to="/personal/categories">
                 Create or activate an expense category
               </Link>
             ) : (
               <Fields
-                fields={{ category: data.categories, account: data.accounts }}
+                labels={settlement ? { account: "Bank account" } : undefined}
+                fields={{
+                  category: data.categories,
+                  account: accounts,
+                  ...(settlement && { date: "date" }),
+                }}
                 v={v}
                 set={set}
               />

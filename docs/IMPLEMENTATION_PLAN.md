@@ -64,6 +64,14 @@ Checks indicate implemented local workflows. Production validation remains open.
 - [x] Added `dev:local` in package.json and scripts/mongo.mjs and documented it in README.md. No schema or API changes. Local and Atlas databases remain independent.
 - [x] Verified local replica set startup and backend startup with the existing frontend. The homepage returned 200 and the unauthenticated session endpoint returned 401. Checks and 15 tests passed. A fresh combined launch was blocked by the running frontend on port 5173.
 
+- [x] Phases 4 and 6. Split Bills now breaks down total expenditure into upfront payments, settlements and the remaining balance using existing group data. No API or database changes. Check, tests, build and desktop/mobile Playwright passed with disposable test databases. The browser assertion covers money to receive. Partial and full payments sent lack dedicated browser assertions.
+
+- [x] Phases 4 and 6. Balances shows the same expenditure breakdown for each member in Payment requests. Check, 15 server tests, build and desktop/mobile Playwright passed with disposable databases. Browser coverage includes both payable and receivable rows at mobile width. No API or database changes.
+
+- [x] Phase 6. Member expenditure rows use available width and wrap when needed. Check, server tests, build and Playwright passed. Verified inline amounts at 1600px and no page overflow at 390px. Intermediate widths were not individually tested.
+
+- [x] Phases 2, 4 and 6. Settle Up offers a manual Money Manager expense for outgoing payments using a category, bank account and editable date. No schema change. Check, 15 server tests, build and Playwright passed with disposable databases. Duplicate settlements are blocked on import. Overlap with previously imported expense shares requires user review because payments cover group balances.
+
 ## Open production checks
 
 - [ ] Validate SMTP with the intended provider and check statement appearance in the target mail client. Review uploaded QR contents manually.

@@ -19,6 +19,21 @@ import { Reports } from "./Reports";
 import { ExpenseEditor } from "./ExpenseEditor";
 const root = "/split/groups";
 type Contact = { name: string; email: string };
+function Expenditure({ balance: b }: { balance: R }) {
+  return (
+    <>
+      <span>{money(b.share)}</span>
+      <small className="block mt-1 font-normal">
+        {money(b.paid)} upfront
+        {b.sent > 0 && ` + ${money(b.sent)} settled`}
+        {b.received > 0 && ` − ${money(b.received)} received`}
+        {b.net < 0 && ` + ${money(-b.net)} to pay`}
+        {b.net > 0 && ` − ${money(b.net)} to receive`}
+      </small>
+    </>
+  );
+}
+
 function MemberSuggestions({
   draft,
   members,
@@ -72,7 +87,10 @@ function MemberSuggestions({
 }
 export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
   const nav = useNavigate();
-  const importOptions = useImportOptions(id, tab === "expenses");
+  const importOptions = useImportOptions(
+    id,
+    tab === "expenses" || tab === "settlements",
+  );
   const { data, isPending } = useQuery({
     queryKey: ["split"],
     queryFn: () => api("/split/dashboard"),
@@ -261,7 +279,8 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
     />
   );
   const overview = tab === "overview";
-  const self = balances.find((b: R) => b.id === g.me);
+  const byMember = new Map<string, R>(balances.map((b: R) => [b.id, b]));
+  const self = byMember.get(g.me)!;
   const remaining = (b: R) => (
     <span className={b.net > 0 ? "plus" : b.net < 0 ? "minus" : ""}>
       {b.net
@@ -299,7 +318,7 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
           <Stats
             values={{
               "Total group cost": entry.total,
-              "Your share": self.share,
+              "Total expenditure": <Expenditure balance={self} />,
               "You paid upfront": self.paid,
               [self.net > 0
                 ? "To receive"
@@ -385,7 +404,21 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
         </>
       )}
       {["reports", "balances", "settlements"].includes(tab) && (
-        <Reports entry={entry} path={path} full={tab === "reports"} />
+        <Reports
+          entry={entry}
+          path={path}
+          full={tab === "reports"}
+          memberSummary={
+            tab === "balances"
+              ? (id) => (
+                  <div className="metric member-expenditure font-semibold">
+                    <small>Total expenditure</small>
+                    <Expenditure balance={byMember.get(id)!} />
+                  </div>
+                )
+              : undefined
+          }
+        />
       )}
       {tab === "settings" && (
         <article className="card row">
@@ -447,8 +480,8 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
                 {expense(x)}
                 {expense({ ...x, _id: undefined })}
                 <AddToMoneyManager
-                  expense={x}
-                  me={g.me}
+                  record={x}
+                  amount={x.splits.find((s: R) => s.id === g.me)?.amount}
                   options={importOptions}
                 />
                 <Delete path={path + "/expenses/" + x._id} />
@@ -466,7 +499,7 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
             <Details
               values={{
                 "Expenses paid": money(b.paid),
-                "Expense share": money(b.share),
+                "Total expenditure": money(b.share),
                 "Payments sent": money(b.sent),
                 "Payments received": money(b.received),
               }}
@@ -506,6 +539,14 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
                   }}
                 />
               </div>
+              {s.sender === g.me && (
+                <AddToMoneyManager
+                  record={s}
+                  amount={s.amount}
+                  payee={name(s.receiver)}
+                  options={importOptions}
+                />
+              )}
               {settlement(s)}
               <Delete path={path + "/settlements/" + s._id} />
             </div>

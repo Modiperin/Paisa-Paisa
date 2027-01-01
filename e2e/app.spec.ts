@@ -49,6 +49,7 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await page.getByText("Add account", { exact: true }).first().click();
     await expect(dialog.getByLabel("name", { exact: true })).toHaveValue("");
     await dialog.getByLabel("name", { exact: true }).fill("Pocket");
+    await dialog.getByLabel("type").selectOption({ label: "Bank account" });
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -242,10 +243,41 @@ test("desktop and mobile ledgers", async ({ page }) => {
     ).toHaveText(["₹600.00", "₹1,200.00"]);
     await expect(page.locator(".metric")).toHaveText([
       "Total group cost₹1,200.00",
-      "Your share₹600.00",
+      "Total expenditure₹600.00₹1,200.00 upfront − ₹600.00 to receive",
       "You paid upfront₹1,200.00",
       "To receive₹600.00",
     ]);
+    await page.getByRole("link", { name: /^balances$/i }).click();
+    const rows = page
+      .locator("article")
+      .filter({ hasText: "Payment requests" })
+      .locator(".row");
+    await expect(
+      rows
+        .filter({ has: page.getByText("Friend", { exact: true }) })
+        .locator(".metric"),
+    ).toHaveText("Total expenditure₹600.00₹0.00 upfront + ₹600.00 to pay");
+    await expect(
+      rows
+        .filter({ has: page.getByText("Me", { exact: true }) })
+        .locator(".metric"),
+    ).toHaveText(
+      "Total expenditure₹600.00₹1,200.00 upfront − ₹600.00 to receive",
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    for (const metric of await rows.locator(".metric").all()) {
+      const positions = await metric
+        .locator("small, span")
+        .evaluateAll((elements) =>
+          elements.map((el) => el.getBoundingClientRect().top),
+        );
+      expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(8);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("link", { name: /^overview$/i }).click();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
@@ -323,6 +355,28 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await expect(dialog.getByLabel("Karan share")).toHaveValue("594.38");
     await page.mouse.click(5, 5);
     await expect(dialog).toHaveCount(0);
+    await page.getByRole("link", { name: /^overview$/i }).click();
+    await page.getByRole("link", { name: /^settle up$/i }).click();
+    await page.getByRole("button", { name: "Add settlement" }).click();
+    await dialog.getByLabel("sender").selectOption({ label: "Me" });
+    await dialog.getByLabel("receiver").selectOption({ label: "Friend" });
+    await dialog.getByLabel("amount").fill("123.45");
+    await dialog.getByLabel("date").fill("2026-12-19");
+    await dialog.getByText("Save").click();
+    await page.mouse.move(5, 5);
+    await page.getByRole("button", { name: "Add to Money Manager" }).click({ timeout: 10000 });
+    await expect(dialog).toContainText("₹123.45");
+    await expect(dialog.getByRole("note")).toContainText("expense shares");
+    await expect(dialog.getByLabel("date")).toHaveValue("2026-12-19");
+    await expect(dialog.getByText("Save")).toBeDisabled();
+    await dialog.getByLabel("category").selectOption({ label: "Travel" });
+    await dialog.getByLabel("Bank account").selectOption({ label: "Pocket" });
+    await dialog.getByLabel("date").fill("2026-12-20");
+    await dialog.getByText("Save").click();
+    await expect(page.getByText("Added to Money Manager")).toBeVisible();
+    expect(
+      await list("transactions", { title: "Settlement to Friend" }),
+    ).toMatchObject([{ amount: 12345, type: "Expense", date: "2026-12-20" }]);
     await page.getByRole("link", { name: /^overview$/i }).click();
     const download = page.waitForEvent("download");
     await page.getByRole("link", { name: /Download group PDF/ }).click();

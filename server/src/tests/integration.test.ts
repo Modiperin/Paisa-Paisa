@@ -210,6 +210,18 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     for (const mode of ["merge", "replace"])
       await send("settings/backup", { content, mode, confirm: true });
     expect((await get(path + "suggested-settlements"))[0].amount).toBe(50000);
+    const payments = "personal/split-imports/" + group._id + "/settlements/";
+    const bank = await send("personal/accounts", {
+      name: "Bank",
+      type: "Bank account",
+      date,
+    });
+    const selection = { category, account: bank._id, date: "2026-12-20" };
+    await a
+      .post("/api/" + payments + s._id)
+      .set("X-Paisa", "1")
+      .send(selection)
+      .expect(404);
     await send(path + "settlements/" + s._id, { amount: 20000 }, "patch");
     await send(path + "settlements/" + s._id, {}, "delete");
     await send(
@@ -218,6 +230,45 @@ it("keeps personal and shared ledgers independent across real writes", async () 
       "patch",
     );
     const importPath = "personal/split-imports/" + group._id;
+    const outgoing = await send(path + "settlements", {
+      date,
+      amount: 12345,
+      method: "UPI",
+      sender: group.me,
+      receiver: m._id,
+    });
+    const paymentPath = payments + outgoing._id;
+    const afterPayment = await balances();
+    expect((await personal()).expense).toBe(before.expense);
+    for (const invalid of [{ amount: 1 }, { date: "invalid" }, { account }])
+      await a
+        .post("/api/" + paymentPath)
+        .set("X-Paisa", "1")
+        .send({ ...selection, ...invalid })
+        .expect(400);
+    const importedPayment = await send(paymentPath, selection);
+    expect(importedPayment).toMatchObject({
+      ...selection,
+      type,
+      amount: 12345,
+      title: "Settlement to Friend",
+      method: "UPI",
+    });
+    expect((await personal()).expense).toBe(before.expense + 12345);
+    expect((await get(importPath)).imported).toContain(
+      "settlements/" + outgoing._id,
+    );
+    await a
+      .post("/api/" + paymentPath)
+      .set("X-Paisa", "1")
+      .send(selection)
+      .expect(409);
+    expect(await balances()).toEqual(afterPayment);
+    await send(path + "settlements/" + outgoing._id, {}, "delete");
+    expect(
+      (await get("personal/transactions/" + importedPayment._id)).amount,
+    ).toBe(12345);
+    await send("personal/transactions/" + importedPayment._id, {}, "delete");
     const copyPath = importPath + "/" + e._id;
     const unchanged = await balances();
     const copy = await send(copyPath, { category, account });

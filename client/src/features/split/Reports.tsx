@@ -7,10 +7,12 @@ export function Reports({
   entry,
   path,
   full,
+  memberSummary,
 }: {
   entry: R;
   path: string;
   full: boolean;
+  memberSummary?: (id: string) => React.ReactNode;
 }) {
   const [queue, set] = useState<R[]>([]),
     [failure, setFailure] = useState(""),
@@ -189,7 +191,14 @@ export function Reports({
         );
         return (
           <div key={m._id} className="row">
-            {m.name}
+            {memberSummary ? (
+              <strong className="w-40">{m.name}</strong>
+            ) : (
+              m.name
+            )}
+            {memberSummary && (
+              <div className="grow">{memberSummary(m._id)}</div>
+            )}
             {full && links(path + "/members/" + m._id)}
             {m.email && (
               <button disabled={busy} onClick={() => preview([m._id], false)}>

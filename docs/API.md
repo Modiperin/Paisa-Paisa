@@ -10,6 +10,8 @@ Collections support GET and POST, with GET, PATCH and DELETE on /:id. Writes ret
 - GET /personal/dashboard, /personal/calendar and /personal/statistics return a common read model. Use month for budgets and from, to, type, category, account, search, min, max and sort for transaction filtering. History pagination is local.
 - POST /personal/budgets/copy accepts month. POST /personal/recurring/:id/confirm processes a due entry.
 - GET /personal/export accepts the same transaction filters and format csv or xlsx.
+- GET /personal/split-imports/:groupId lists active accounts, expense categories and imported keys. Expense keys are expense IDs and settlement keys use `settlements/<paymentId>`.
+- POST /personal/split-imports/:groupId/settlements/:paymentId accepts category, account (active bank account ID) and date. It copies the mapped participant's outgoing payment as an independent expense using the stored amount. Duplicate imports return 409 while the expense exists. Later changes do not sync.
 
 ## Split
 

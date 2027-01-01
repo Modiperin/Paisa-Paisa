@@ -56,10 +56,12 @@ export function Stats({ values }: { values: R }) {
 }
 export function Fields({
   fields,
+  labels,
   v,
   set,
 }: {
   fields: R;
+  labels?: Record<string, string>;
   v: R;
   set: (v: R) => void;
 }) {
@@ -79,7 +81,7 @@ export function Fields({
           key.replace(/([A-Z])/g, " $1") + (type === "money" ? " (₹)" : "");
         return (
           <label key={key} className="capitalize">
-            {label}
+            {labels?.[key] ?? label}
             {Array.isArray(type) ? (
               <select value={value} onChange={(e) => update(e.target.value)}>
                 <option value="">Select…</option>
