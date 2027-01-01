@@ -1,6 +1,5 @@
 import dayjs from "dayjs";
 import { z } from "zod";
-import ExcelJS from "exceljs";
 import { Router } from "express";
 import {
   model,
@@ -134,13 +133,26 @@ planning.post("/budgets/copy", async (req, r) => {
   r.json({ ok: true });
 });
 planning.get("/export", async (req, r) => {
-  const rows = filter(await list("transactions"), req.query),
+  // Only push scalar predicates into Mongo. Keep the shared filter for search,
+  // sorting and exact parity with the transaction history.
+  const { from, to, category, account } = req.query;
+  const match: Row = {};
+  if (typeof from === "string" && from) match.date = { $gte: from };
+  if (typeof to === "string" && to) match.date = { ...match.date, $lte: to };
+  if (typeof category === "string" && category) match.category = category;
+  if (typeof account === "string" && account)
+    match.$or = [{ account }, { destination: account }];
+  const [{ default: ExcelJS }, transactions, accounts, categories] =
+    await Promise.all([
+      import("exceljs"),
+      list("transactions", match),
+      models.accounts.find({}, "name").lean<Row[]>(),
+      models.categories.find({}, "name").lean<Row[]>(),
+    ]);
+  const rows = filter(transactions, req.query),
     totals = summary(rows);
   const names = new Map(
-    [...(await list("accounts")), ...(await list("categories"))].map((x) => [
-      x._id,
-      x.name,
-    ]),
+    [...accounts, ...categories].map((x) => [x._id, x.name]),
   );
   const book = new ExcelJS.Workbook(),
     sheet = book.addWorksheet("Personal");

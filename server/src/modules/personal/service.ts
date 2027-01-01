@@ -1,6 +1,6 @@
 import { filter } from "./transactions.js";
 export { filter };
-import { ensure, list, models, one, total, today, type Row } from "../../db.js";
+import { ensure, list, models, id, total, today, type Row } from "../../db.js";
 import "./models.js";
 import { createHash } from "node:crypto";
 export async function seed() {
@@ -64,12 +64,15 @@ export async function validate(k: string, row: Row, old?: Row, remove = false) {
     ensure(!row.end || row.end >= row.date, "Invalid end date");
   }
   const ref = async (key: string, field: string) => {
-    const item = await one(key, row[field]);
+    const item = await models[key]
+      .findOneAndUpdate(
+        { _id: id.parse(row[field]) },
+        { $set: { updatedAt: new Date() } },
+      )
+      .select("archived type")
+      .lean<Row>();
+    ensure(item, "Record not found", 404);
     ensure(!item.archived || old?.[field] === item._id, "Archived selection");
-    await models[key].updateOne(
-      { _id: item._id },
-      { $set: { updatedAt: new Date() } },
-    );
     return item;
   };
   if (k === "budgets") {
@@ -114,12 +117,33 @@ export function balance(a: Row, rows: Row[]) {
     a.type === "Credit card" ? -a.opening : a.opening,
   );
 }
-export async function dashboard(q: Row) {
-  const all = await list("transactions"),
-    transactions = filter(all, q);
-  const accounts = (await list("accounts")).map((a) => ({
+export async function dashboard(q: Row, month?: string) {
+  const [all, accountRows, categories] = await Promise.all([
+    list("transactions"),
+    list("accounts"),
+    list("categories"),
+  ]);
+  const history = filter(all, q);
+  const transactions = month
+    ? history.filter((t) => t.date.startsWith(month + "-"))
+    : history;
+  const titles = new Map<string, string>();
+  if (month)
+    for (const t of history) {
+      if (t.type !== "Expense") continue;
+      const title = t.title.trim();
+      const key = title.toLowerCase();
+      if (title && !titles.has(key)) titles.set(key, title);
+    }
+  const byAccount = new Map<string, Row[]>(accountRows.map((a) => [a._id, []]));
+  for (const t of all) {
+    byAccount.get(t.account)?.push(t);
+    if (t.destination && t.destination !== t.account)
+      byAccount.get(t.destination)?.push(t);
+  }
+  const accounts = accountRows.map((a) => ({
     ...a,
-    balance: balance(a, all),
+    balance: balance(a, byAccount.get(a._id)!),
   }));
   const calendar: Row = {};
   for (const t of transactions) {
@@ -129,8 +153,9 @@ export async function dashboard(q: Row) {
   return {
     today: today(),
     accounts,
-    categories: await list("categories"),
+    categories,
     transactions,
+    ...(month && { expenseTitles: [...titles.values()] }),
     calendar,
     ...summary(transactions),
   };

@@ -1,11 +1,10 @@
 import { History } from "./History";
 import { filter } from "../../../../server/src/modules/personal/transactions";
-import { useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { Charts } from "./Charts";
 import { api, base, save } from "../../services/api";
 import {
   active,
@@ -19,6 +18,9 @@ import {
   minor,
   type R,
 } from "../../components/records";
+const Charts = lazy(() =>
+  import("./Charts").then((x) => ({ default: x.Charts })),
+);
 const types = ["Expense", "Income", "Transfer"];
 const common = { icon: "text", color: "color", archived: "check" };
 function subcategories(categories: R[], id: string) {
@@ -221,13 +223,24 @@ export function Personal({ page, id }: { page: string; id?: string }) {
     [filters, set] = useState<R>(initial || { account: id }),
     [index, go] = useState(0);
   const [period, range] = useState(id || initial ? "Custom" : "Monthly");
-  const { data: d, isPending } = useQuery({
-    queryKey: ["personal", month],
+  const monthly = period === "Monthly";
+  const {
+    data: d,
+    isPending,
+    isPlaceholderData,
+    isRefetchError,
+    refetch,
+  } = useQuery({
+    queryKey: ["personal", month, monthly],
     refetchInterval: 60000,
-    placeholderData: (prev) => prev,
-    queryFn: () => api("/personal/dashboard?month=" + month),
+    placeholderData: (prev) => (page === "transactions" ? prev : undefined),
+    queryFn: () =>
+      api(
+        "/personal/dashboard?month=" + month + (monthly ? "&view=month" : ""),
+      ),
   });
   const expenseTitles = useMemo(() => {
+    if (d?.expenseTitles) return d.expenseTitles;
     const unique = new Map<string, string>();
     for (const transaction of d?.transactions ?? []) {
       if (transaction.type !== "Expense") continue;
@@ -236,7 +249,11 @@ export function Personal({ page, id }: { page: string; id?: string }) {
       if (title && !unique.has(key)) unique.set(key, title);
     }
     return Array.from(unique.values());
-  }, [d?.transactions]);
+  }, [d?.transactions, d?.expenseTitles]);
+  if (isRefetchError)
+    return (
+      <button onClick={() => refetch()}>Could not refresh ledger. Retry</button>
+    );
   if (!d)
     return (
       <p className="animate-pulse">
@@ -256,7 +273,8 @@ export function Personal({ page, id }: { page: string; id?: string }) {
     to = unit ? dayjs(selected).endOf(unit).format(fmt) : filters.to || "";
   const a: R[] = d.accounts,
     c: R[] = d.categories;
-  const find = (id: string) => [...a, ...c].find((x) => x._id === id)?.name;
+  const names = new Map([...a, ...c].map((x) => [x._id, x.name]));
+  const find = (id: string) => names.get(id);
   const path = "/personal/" + page;
   const bound = (v: string) => {
     try {
@@ -635,28 +653,31 @@ export function Personal({ page, id }: { page: string; id?: string }) {
   const query = new URLSearchParams(criteria);
   if (page === "transactions")
     return (
-      <History
-        {...{
-          rows,
-          filters,
-          set,
-          period,
-          range,
-          selected,
-          pick,
-          select,
-          tx,
-          query,
-          income,
-          expense,
-          types,
-        }}
-        month={m}
-        today={d.today}
-        accounts={a}
-        categories={c}
-        canAdd={!!accounts.length}
-      />
+      <>
+        {isPlaceholderData && <p role="status">Updating transactions…</p>}
+        <History
+          {...{
+            rows,
+            filters,
+            set,
+            period,
+            range,
+            selected,
+            pick,
+            select,
+            tx,
+            query,
+            income,
+            expense,
+            types,
+          }}
+          month={m}
+          today={d.today}
+          accounts={a}
+          categories={c}
+          canAdd={!!accounts.length}
+        />
+      </>
     );
   const calendar = page === "calendar",
     dash = page === "dashboard";
@@ -722,18 +743,28 @@ export function Personal({ page, id }: { page: string; id?: string }) {
       />
       {(dash || page === "statistics") && (
         <>
-          <Charts
-            rows={rows}
-            find={find}
-            days={dayjs(to).diff(dayjs(from), "day") + 1}
-            select={(category: string) =>
-              category
-                ? navigate("/personal/transactions", {
-                    state: { filters: { ...filters, category, from, to } },
-                  })
-                : change({ ...filters, category })
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-label="Loading charts"
+                className="card h-64 animate-pulse"
+              />
             }
-          />
+          >
+            <Charts
+              rows={rows}
+              find={find}
+              days={dayjs(to).diff(dayjs(from), "day") + 1}
+              select={(category: string) =>
+                category
+                  ? navigate("/personal/transactions", {
+                      state: { filters: { ...filters, category, from, to } },
+                    })
+                  : change({ ...filters, category })
+              }
+            />
+          </Suspense>
           {plans}
         </>
       )}

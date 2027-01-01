@@ -1,6 +1,4 @@
-import { summaryPdf } from "./summary.js";
 import { statementPayment, type Payment } from "./payment.js";
-import ExcelJS from "exceljs";
 import { Router } from "express";
 import { ensure, list, total, today, id, type Row } from "../../db.js";
 import { ledger } from "../split/service.js";
@@ -120,6 +118,7 @@ export async function report(
   payment?: Payment | null,
 ) {
   if (format === "excel") {
+    const { default: ExcelJS } = await import("exceljs");
     const sections = tables(d, member);
     const book = new ExcelJS.Workbook();
     for (const { title, headers, rows } of sections) {
@@ -164,6 +163,7 @@ export async function report(
     return Buffer.from(await book.xlsx.writeBuffer());
   }
   ensure(format === "pdf", "Unsupported format");
+  const { summaryPdf } = await import("./summary.js");
   return summaryPdf(
     d,
     member,

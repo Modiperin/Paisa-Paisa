@@ -36,24 +36,31 @@ export function calculate(
   expenses: Entry[],
   settlements: Entry[],
 ) {
-  const balances = members.map((m) => {
-    const id = m._id as string;
-    const sum = (key: string) =>
-      expenses.reduce(
-        (n, x) => n + (x[key].find((p: Part) => p.id === id)?.amount || 0),
-        0,
-      );
-    const payments = (key: string) =>
-      settlements.reduce((n, x) => n + (x[key] === id ? x.amount : 0), 0);
-    const paid = sum("payers"),
-      share = sum("splits"),
-      sent = payments("sender"),
-      received = payments("receiver"),
-      net = paid - share + sent - received;
+  const balances = members.map((m) => ({
+    id: m._id as string,
+    name: m.name,
+    paid: 0,
+    share: 0,
+    sent: 0,
+    received: 0,
+    net: 0,
+  }));
+  const lookup = new Map(balances.map((b) => [b.id, b]));
+  for (const expense of expenses) {
+    for (const p of expense.payers) lookup.get(p.id)!.paid += p.amount;
+    for (const p of expense.splits) lookup.get(p.id)!.share += p.amount;
+  }
+  for (const payment of settlements) {
+    lookup.get(payment.sender)!.sent += payment.amount;
+    lookup.get(payment.receiver)!.received += payment.amount;
+  }
+  for (const balance of balances) {
+    const { paid, share, sent, received } = balance;
+    const net = paid - share + sent - received;
     if (![paid, share, sent, received, net].every(Number.isSafeInteger))
       throw Error("Balance overflow");
-    return { id, name: m.name, paid, share, sent, received, net };
-  });
+    balance.net = net;
+  }
   if (balances.reduce((n, x) => n + BigInt(x.net), 0n) !== 0n)
     throw Error("Unbalanced ledger");
   const pool = balances.map((x) => ({ ...x })),

@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import nodemailer from "nodemailer";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
@@ -67,13 +66,14 @@ function smtpFailure(error: unknown) {
     return "Cannot connect to SMTP. Check the host, port and network connection.";
   return "SMTP delivery could not be confirmed. Check your sent mail before retrying.";
 }
-function smtp() {
+async function smtp() {
   const e = process.env;
   ensure(
     e.SMTP_HOST && e.SMTP_USER && e.SMTP_PASS && e.SMTP_FROM_EMAIL,
     "SMTP is disabled. Configure the server first.",
     503,
   );
+  const { default: nodemailer } = await import("nodemailer");
   return nodemailer.createTransport({
     host: e.SMTP_HOST,
     port: Number(e.SMTP_PORT || 587),
@@ -85,7 +85,7 @@ function smtp() {
 const limit = rateLimit({ windowMs: 60000, limit: 30 });
 const previewLimit = rateLimit({ windowMs: 60000, limit: 90 });
 settings.post("/email/test", limit, async (_, r) => {
-  const transport = smtp();
+  const transport = await smtp();
   try {
     await transport.verify();
   } catch (error) {
@@ -204,7 +204,7 @@ mail.post(
         o.digest === digest,
       "Preview again before sending",
     );
-    const transport = smtp();
+    const transport = await smtp();
     const attachments = [];
     if (payment)
       attachments.push({

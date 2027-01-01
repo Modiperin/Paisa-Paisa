@@ -91,11 +91,22 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
     id,
     tab === "expenses" || tab === "settlements",
   );
-  const { data, isPending } = useQuery({
-    queryKey: ["split"],
-    queryFn: () => api("/split/dashboard"),
+  const groupId = id && id !== "new" ? id : undefined;
+  const { data, isPending, isRefetchError, refetch } = useQuery({
+    queryKey: ["split", groupId ?? "summary"],
+    queryFn: () =>
+      api(
+        "/split/dashboard?" +
+          (groupId ? "groupId=" + encodeURIComponent(groupId) : "view=summary"),
+      ),
   });
   const [f, set] = useState<R>({});
+  if (isRefetchError)
+    return (
+      <button onClick={() => refetch()}>
+        Could not refresh balances. Retry
+      </button>
+    );
   if (!data)
     return (
       <p className="animate-pulse">
@@ -126,10 +137,9 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
       after={(x) => nav(root + "/" + x._id)}
     />
   );
-  const mine = (d: R) => d.balances.find((x: R) => x.id === d.group.me).net;
   if (!id || id === "new") {
-    const receive = live.reduce((n, x) => n + Math.max(0, mine(x)), 0),
-      pay = live.reduce((n, x) => n - Math.min(0, mine(x)), 0);
+    const receive = live.reduce((n, x) => n + Math.max(0, x.net), 0),
+      pay = live.reduce((n, x) => n - Math.min(0, x.net), 0);
     return (
       <>
         <div className="row">
@@ -151,45 +161,39 @@ export function Split({ id, tab = "overview" }: { id?: string; tab?: string }) {
             <Link to={root + "/" + x.group._id}>
               {x.group.icon} {x.group.name} {x.group.archived && "· Archived"}
               <p>
-                {x.members.length} members · {money(x.total)} spent
+                {x.memberCount} members · {money(x.total)} spent
               </p>
             </Link>
             <Link to={root + "/" + x.group._id + "/settlements"}>
               <Details
                 values={{
-                  [mine(x) < 0 ? "You owe" : "You receive"]: mine(x)
-                    ? money(Math.abs(mine(x)))
+                  [x.net < 0 ? "You owe" : "You receive"]: x.net
+                    ? money(Math.abs(x.net))
                     : "Settled",
-                  "Pending payments": x.suggestions.length,
+                  "Pending payments": x.pending,
                 }}
               />
             </Link>
           </article>
         ))}
         <h2>Recent expenses</h2>
-        {live
-          .flatMap((x) =>
-            x.expenses.map((e: R) => ({ ...e, group: x.group.name })),
-          )
-          .sort((a, b) => b.date.localeCompare(a.date))
-          .slice(0, 6)
-          .map((x) => (
-            <Link
-              className="card row"
-              to={root + "/" + x.groupId + "/expenses"}
-              key={x._id}
-            >
-              <div>
-                <b>{x.title}</b>
-                <p>
-                  <small>
-                    {x.group} · {x.date}
-                  </small>
-                </p>
-              </div>
-              <Details values={{ "Expense total": money(x.amount) }} />
-            </Link>
-          ))}
+        {data.recent.map((x: R) => (
+          <Link
+            className="card row"
+            to={root + "/" + x.groupId + "/expenses"}
+            key={x._id}
+          >
+            <div>
+              <b>{x.title}</b>
+              <p>
+                <small>
+                  {x.group} · {x.date}
+                </small>
+              </p>
+            </div>
+            <Details values={{ "Expense total": money(x.amount) }} />
+          </Link>
+        ))}
       </>
     );
   }

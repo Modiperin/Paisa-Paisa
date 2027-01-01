@@ -55,4 +55,9 @@ model(
   "personal_transactions",
   transaction.extend({ occurrence: z.string().optional() }),
   { occurrence: 1 },
+  [
+    { category: 1, date: -1 },
+    { account: 1, date: -1 },
+    { destination: 1, date: -1 },
+  ],
 );

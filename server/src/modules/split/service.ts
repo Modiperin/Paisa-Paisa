@@ -11,11 +11,22 @@ import {
   type Row,
 } from "../../db.js";
 export async function ledger(groupId: string) {
-  const group = await one("groups", groupId),
-    q = { groupId };
-  const members = await list("members", q),
-    expenses = await list("expenses", q),
-    settlements = await list("settlements", q);
+  const q = { groupId };
+  const [group, members, expenses, settlements] = await Promise.all([
+    one("groups", groupId),
+    list("members", q),
+    list("expenses", q),
+    list("settlements", q),
+  ]);
+  return assembleLedger(group, members, expenses, settlements);
+}
+
+export function assembleLedger(
+  group: Row,
+  members: Row[],
+  expenses: Row[],
+  settlements: Row[],
+) {
   return {
     group,
     members,
@@ -45,11 +56,11 @@ export async function validate(k: string, row: Row, old?: Row, remove = false) {
     return;
   }
   const q = { groupId: row.groupId };
-  const g = await one("groups", row.groupId);
-  await models.groups.updateOne(
-    { _id: g._id },
-    { $set: { updatedAt: new Date() } },
-  );
+  const g = await models.groups
+    .findOneAndUpdate({ _id: row.groupId }, { $set: { updatedAt: new Date() } })
+    .select("me")
+    .lean<Row>();
+  ensure(g, "Record not found", 404);
   if (k === "members") {
     if (remove || row.archived)
       ensure(g.me !== row._id, "Choose another participant as me first");
@@ -68,7 +79,7 @@ export async function validate(k: string, row: Row, old?: Row, remove = false) {
     return;
   }
   if (remove) return;
-  const members = await list("members", q);
+  const members = await models.members.find(q, "_id archived").lean<Row[]>();
   if (k === "expenses") {
     for (const key of ["payers", "splits"]) {
       const ids = row[key].map((p: Row) => p.id);

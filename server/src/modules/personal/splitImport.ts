@@ -46,8 +46,6 @@ splitImport.post(
       const receiver = await one("members", payment.receiver, {
         groupId: group._id,
       });
-      const account = await one("accounts", selection.account);
-      ensure(account.type === "Bank account", "Choose a bank account");
       const row = transaction.parse({
         ...selection,
         type: "Expense",

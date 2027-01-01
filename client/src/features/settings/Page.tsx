@@ -8,6 +8,7 @@ export function SettingsPage({ page = "payment" }: { page?: string }) {
   const path = "/settings/payment-profile";
   const { data } = useQuery({
     queryKey: ["profile"],
+    enabled: page === "payment",
     queryFn: () => api(path),
   });
   const [profile, set] = useState<R>(),

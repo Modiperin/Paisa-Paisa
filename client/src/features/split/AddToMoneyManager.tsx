@@ -37,9 +37,6 @@ export function AddToMoneyManager({
   const { data } = options;
   const settlement = payee !== undefined;
   const source = (settlement ? "settlements/" : "") + record._id;
-  const accounts = settlement
-    ? data?.accounts.filter((a) => a.type === "Bank account")
-    : data?.accounts;
   if (data?.imported.has(source))
     return (
       <span className="plus flex items-center gap-1">
@@ -94,22 +91,17 @@ export function AddToMoneyManager({
               ) : (
                 <p>Loading…</p>
               )
-            ) : !accounts?.length ? (
-              <Link to="/personal/accounts">
-                {settlement
-                  ? "Create or activate a bank account"
-                  : "Create or activate an account"}
-              </Link>
+            ) : !data.accounts.length ? (
+              <Link to="/personal/accounts">Create or activate an account</Link>
             ) : !data.categories.length ? (
               <Link to="/personal/categories">
                 Create or activate an expense category
               </Link>
             ) : (
               <Fields
-                labels={settlement ? { account: "Bank account" } : undefined}
                 fields={{
                   category: data.categories,
-                  account: accounts,
+                  account: data.accounts,
                   ...(settlement && { date: "date" }),
                 }}
                 v={v}

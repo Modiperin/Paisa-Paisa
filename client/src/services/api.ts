@@ -40,7 +40,30 @@ async function request(path: string, method: string, data?: unknown) {
 }
 export async function save(path: string, data: any, method = "POST") {
   const result = await api(path, method, data);
-  await cache.invalidateQueries();
+  // Only refresh affected views. Drop inactive snapshots so navigation after a
+  // write cannot briefly display a pre-write balance.
+  const affected = path.startsWith("/personal/")
+    ? ["personal", "split-imports"]
+    : path.startsWith("/split/")
+      ? ["split"]
+      : path === "/settings/backup"
+        ? [
+            "personal",
+            "split-imports",
+            "split",
+            "split-contacts",
+            "profile",
+            "logs",
+          ]
+        : ["profile"];
+  if (/^\/split\/groups\/[^/]+(?:\/members(?:\/[^/]+)?)?$/.test(path))
+    affected.push("split-contacts");
+  await Promise.all(
+    affected.map((key) => {
+      cache.removeQueries({ queryKey: [key], type: "inactive" });
+      return cache.invalidateQueries({ queryKey: [key] });
+    }),
+  );
   toast.success("Saved");
   return result;
 }

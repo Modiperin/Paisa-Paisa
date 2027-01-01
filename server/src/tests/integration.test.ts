@@ -87,6 +87,18 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     const before = await personal();
     expect(before.expense).toBe(50000);
     expect(before.budgets[0].spent).toBe(50000);
+    const otherMonth = await get("personal/dashboard?view=month&month=2027-01");
+    expect(otherMonth.transactions).toEqual([]);
+    expect(otherMonth.accounts).toEqual(before.accounts);
+    expect(otherMonth.expenseTitles).toEqual(["Coffee"]);
+    const filteredCsv = await a
+      .get(
+        "/api/personal/export?format=csv&from=2027-01-01&category=" + category,
+      )
+      .expect(200);
+    expect(filteredCsv.text ?? filteredCsv.body.toString()).not.toContain(
+      "Coffee",
+    );
     await a.get("/api/personal/export?format=csv").expect(200);
     await a.get("/api/personal/export?format=xlsx").expect(200);
     const onlyPersonal = await get("settings/backup?scope=personal");
@@ -133,6 +145,31 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     });
     expect(await personal()).toEqual(before);
     expect((await get(path + "suggested-settlements"))[0].amount).toBe(50000);
+    const compact = await get("split/dashboard?view=summary");
+    expect(compact.groups[0]).toMatchObject({
+      memberCount: 2,
+      pending: 1,
+      total: 120000,
+      net: 50000,
+    });
+    expect(compact.recent[0]).toMatchObject({
+      groupId: group._id,
+      title: "Food",
+    });
+    expect(compact.groups[0]).not.toHaveProperty("expenses");
+    const scoped = await get("split/dashboard?groupId=" + group._id);
+    expect(scoped.groups).toEqual((await get("split/dashboard")).groups);
+    expect(scoped.groups[0].balances).toEqual(await balances());
+    const duplicate = await send(path + "duplicate");
+    const duplicated = (await get("split/dashboard?groupId=" + duplicate._id))
+      .groups;
+    expect(duplicated).toHaveLength(1);
+    expect(duplicated[0].members).toHaveLength(2);
+    expect(duplicated[0].members.map((m: any) => m._id)).toContain(
+      duplicated[0].group.me,
+    );
+    expect(duplicated[0].total).toBe(0);
+    await send("split/groups/" + duplicate._id, {}, "delete");
     const pdf = await a.get("/api/" + path + "reports/pdf").expect(200);
     expect(pdf.headers["content-type"]).toContain("pdf");
     const book = new ExcelJS.Workbook();
@@ -240,7 +277,21 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     const paymentPath = payments + outgoing._id;
     const afterPayment = await balances();
     expect((await personal()).expense).toBe(before.expense);
-    for (const invalid of [{ amount: 1 }, { date: "invalid" }, { account }])
+    const archived = await send("personal/accounts", {
+      name: "Inactive",
+      type: "Cash",
+      archived: true,
+      date,
+    });
+    const options = await get(importPath);
+    expect(options.accounts.map((a: any) => a._id).sort()).toEqual(
+      [bank._id, account].sort(),
+    );
+    for (const invalid of [
+      { amount: 1 },
+      { date: "invalid" },
+      { account: archived._id },
+    ])
       await a
         .post("/api/" + paymentPath)
         .set("X-Paisa", "1")
@@ -297,6 +348,9 @@ it("keeps personal and shared ledgers independent across real writes", async () 
     await send(path + "members/" + m._id, {}, "delete");
     await send(path.slice(0, -1), { name: "Journey" }, "patch");
     await send(path.slice(0, -1), {}, "delete");
+    expect((await get("split/dashboard?groupId=" + group._id)).groups).toEqual(
+      [],
+    );
     await send("personal/transactions/" + t._id, { amount: 200 }, "patch");
     await send("personal/transactions/" + t._id, {}, "delete");
     expect((await personal()).expense).toBe(0);

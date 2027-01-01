@@ -21,6 +21,7 @@ it("handles hosted API routes, forwarded requests, protected cron and PDF downlo
       CRON_SECRET: cron,
       CLIENT_URL: "",
       VERCEL: "1",
+      SPLIT_CONTACTS_JSON: "",
       VERCEL_ENV: "production",
       VERCEL_PROJECT_PRODUCTION_URL: "example.vercel.app",
       MONGODB_URI: "mongodb://127.0.0.1:28167/test?replicaSet=testing",
@@ -56,6 +57,26 @@ it("handles hosted API routes, forwarded requests, protected cron and PDF downlo
       .set("X-Paisa", "1")
       .send({ name: "Hosted", date: "2026-01-01", type: "Trip" })
       .expect(201);
+    const contact = { name: "Saved Friend", email: "saved@example.org" };
+    for (const member of [contact, { name: "Inactive", archived: true }]) {
+      await api
+        .post("/api/split/groups/" + trip.body._id + "/members")
+        .set("Cookie", cookie)
+        .set("X-Paisa", "1")
+        .send(member)
+        .expect(201);
+    }
+    const suggestions = () =>
+      api.get("/api?__route=split/contacts").set("Cookie", cookie).expect(200);
+    expect((await suggestions()).body).toEqual([contact]);
+    vi.stubEnv(
+      "SPLIT_CONTACTS_JSON",
+      JSON.stringify([contact, { name: "Optional" }]),
+    );
+    expect((await suggestions()).body).toEqual([
+      contact,
+      { name: "Optional", email: "" },
+    ]);
     await api
       .get("/api?__route=split/groups/" + trip.body._id + "/reports/pdf")
       .set("Cookie", cookie)

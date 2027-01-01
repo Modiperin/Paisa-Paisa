@@ -22,9 +22,13 @@ const contacts = z.array(
     email: z.string().email().or(z.literal("")).default(""),
   }),
 );
-split.get("/contacts", async (_, res) => {
+async function configuredContacts() {
   let source = process.env.SPLIT_CONTACTS_JSON;
-  if (!source && process.env.NODE_ENV !== "test") {
+  if (
+    !source &&
+    process.env.NODE_ENV !== "test" &&
+    process.env.VERCEL !== "1"
+  ) {
     const directory = basename(process.cwd()) === "server" ? "." : "server";
     try {
       source = await readFile(
@@ -35,7 +39,45 @@ split.get("/contacts", async (_, res) => {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
   }
-  res.json(contacts.parse(JSON.parse(source || "[]")));
+  try {
+    return contacts.parse(JSON.parse(source || "[]"));
+  } catch {
+    console.warn("Invalid split contacts configuration. Using saved members.");
+    return [];
+  }
+}
+split.get("/contacts", async (_, res) => {
+  const [configured, owners, members] = await Promise.all([
+    configuredContacts(),
+    models.groups.distinct("me"),
+    models.members
+      .find({ archived: false }, "name email")
+      .sort({ updatedAt: -1 })
+      .lean<{ _id: string; name: string; email?: string }[]>(),
+  ]);
+  const self = new Set(owners);
+  const saved = members
+    .filter((m) => !self.has(m._id))
+    .map((m) => ({
+      name: m.name,
+      email: m.email || "",
+    }));
+  const people = [...configured, ...saved];
+  const withEmail = new Set(
+    people.filter((p) => p.email).map((p) => p.name.toLowerCase()),
+  );
+  const seen = new Set<string>();
+  res.json(
+    people.filter(({ name, email }) => {
+      if (!email && withEmail.has(name.toLowerCase())) return false;
+      const key = email
+        ? "email:" + email.toLowerCase()
+        : "name:" + name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }),
+  );
 });
 split.get(
   [groupPath + "/balances", groupPath + "/suggested-settlements"],
@@ -48,16 +90,18 @@ split.post(groupPath + "/duplicate", async (req, r) => {
   const id = uuid();
   await write("duplicate", id, async () => {
     const g = await one("groups", String(req.params.groupId));
-    for (const m of await list("members", { groupId: g._id })) {
+    const members = await list("members", { groupId: g._id });
+    const copies = members.map((m) => {
       const key = uuid();
       if (m._id === g.me) g.me = key;
-      await models.members.create({
+      return {
         ...m,
         _id: key,
         groupId: id,
         createdAt: new Date(),
-      });
-    }
+      };
+    });
+    await models.members.insertMany(copies);
     await models.groups.create({
       ...g,
       name: g.name.slice(0, 140) + " copy",

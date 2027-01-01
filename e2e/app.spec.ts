@@ -49,7 +49,7 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await page.getByText("Add account", { exact: true }).first().click();
     await expect(dialog.getByLabel("name", { exact: true })).toHaveValue("");
     await dialog.getByLabel("name", { exact: true }).fill("Pocket");
-    await dialog.getByLabel("type").selectOption({ label: "Bank account" });
+    await dialog.getByLabel("type").selectOption({ label: "Cash" });
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -364,13 +364,15 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await dialog.getByLabel("date").fill("2026-12-19");
     await dialog.getByText("Save").click();
     await page.mouse.move(5, 5);
-    await page.getByRole("button", { name: "Add to Money Manager" }).click({ timeout: 10000 });
+    await page
+      .getByRole("button", { name: "Add to Money Manager" })
+      .click({ timeout: 10000 });
     await expect(dialog).toContainText("₹123.45");
     await expect(dialog.getByRole("note")).toContainText("expense shares");
     await expect(dialog.getByLabel("date")).toHaveValue("2026-12-19");
     await expect(dialog.getByText("Save")).toBeDisabled();
     await dialog.getByLabel("category").selectOption({ label: "Travel" });
-    await dialog.getByLabel("Bank account").selectOption({ label: "Pocket" });
+    await dialog.getByLabel("account").selectOption({ label: "Pocket" });
     await dialog.getByLabel("date").fill("2026-12-20");
     await dialog.getByText("Save").click();
     await expect(page.getByText("Added to Money Manager")).toBeVisible();
@@ -397,6 +399,18 @@ test("desktop and mobile ledgers", async ({ page }) => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
+    await page
+      .getByRole("link", { name: "Split Bills", exact: true })
+      .first()
+      .click();
+    await page.getByText("Create group").first().click();
+    await dialog.getByLabel("name").fill("Another trip");
+    await dialog.getByText("Save").click();
+    await page.getByRole("button", { name: "Add member" }).click();
+    await memberName.fill("kar");
+    await choices.getByText("karan@example.org").click();
+    await expect(memberName).toHaveValue("Karan");
+    await expect(memberEmail).toHaveValue("karan@example.org");
   } finally {
     server.close();
     await stop();

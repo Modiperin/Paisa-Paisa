@@ -1,6 +1,5 @@
 import { Router } from "express";
 import multer from "multer";
-import QR from "qrcode";
 import { z } from "zod";
 import {
   model,
@@ -114,7 +113,11 @@ export async function qr(n: number, profile?: Record<string, any>) {
       ? await one("files", p.image)
       : {
           mime: "image/png",
-          content: await QR.toDataURL(uri).then((x) => x.split(",")[1]),
+          content: await (
+            await import("qrcode")
+          ).default
+            .toDataURL(uri)
+            .then((x) => x.split(",")[1]),
         };
   return {
     uri,

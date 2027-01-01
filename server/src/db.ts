@@ -18,6 +18,7 @@ export function model(
   collection: string,
   validator: z.AnyZodObject,
   index?: Record<string, 1>,
+  readIndexes: Record<string, 1 | -1>[] = [],
 ) {
   validators[key] = validator;
   const fields: Row = { _id: { type: String, default: uuid } };
@@ -40,6 +41,7 @@ export function model(
   });
   if (fields.groupId) schema.index({ groupId: 1 });
   if (fields.date) schema.index({ date: -1 });
+  for (const keys of readIndexes) schema.index(keys);
   if (index) schema.index(index, { unique: true, sparse: true });
   models[key] = mongoose.model(collection, schema, collection);
 }

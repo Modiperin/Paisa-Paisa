@@ -52,7 +52,7 @@ Checks indicate implemented local workflows. Production validation remains open.
 
 - [x] Phases 1 and 4. Split routes protect GET /api/split/contacts with the existing session. Split Page.tsx and expenses.css support searching by name or email, selecting a contact and manually entering missing details. No database changes or effects on phases 2, 3 or 5.
 - [x] Phase 6. README documents local and hosted configuration. Checks, 14 server tests, build and Edge and WebKit browser tests passed. Synthetic contacts cover matching, clearing stale emails, missing addresses and excluding existing members.
-- [ ] Hosted installations need a private SPLIT_CONTACTS_JSON value. The local file stays out of version control.
+- [x] Hosted suggestions use saved participants. SPLIT_CONTACTS_JSON is optional for additional contacts. The local file stays out of version control.
 
 ## Phase 5 and 6 follow-up — group PDF
 
@@ -71,6 +71,10 @@ Checks indicate implemented local workflows. Production validation remains open.
 - [x] Phase 6. Member expenditure rows use available width and wrap when needed. Check, server tests, build and Playwright passed. Verified inline amounts at 1600px and no page overflow at 390px. Intermediate widths were not individually tested.
 
 - [x] Phases 2, 4 and 6. Settle Up offers a manual Money Manager expense for outgoing payments using a category, bank account and editable date. No schema change. Check, 15 server tests, build and Playwright passed with disposable databases. Duplicate settlements are blocked on import. Overlap with previously imported expense shares requires user review because payments cover group balances.
+
+- [x] Phases 1–6. Measured startup, narrowed dashboard reads, added personal export indexes, batched group queries, deferred optional libraries and scoped client refreshes. Check, 15 server tests, build and desktop/mobile Playwright passed with disposable databases. See [performance report](PERFORMANCE.md) for measurements and open production checks.
+
+- [x] Phases 2, 4 and 6. Settlement imports accept all active accounts. Member suggestions combine saved participants with optional private contacts. No schema changes. Check, 15 tests, build and Playwright passed with disposable databases, including Cash selection, cross-group suggestions and simulated Vercel routing. Live deployment remains unverified.
 
 ## Open production checks
 

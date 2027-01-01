@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, base, save } from "../../services/api";
+import { api, base, cache } from "../../services/api";
 import { Details, Fields, money, type R } from "../../components/records";
 export function Reports({
   entry,
@@ -28,6 +28,7 @@ export function Reports({
   }, [queue.length]);
   const history = useQuery({
     queryKey: ["logs", path],
+    enabled: full,
     queryFn: () => api(path + "/email-history"),
   });
   const links = (url: string) => (
@@ -84,7 +85,7 @@ export function Reports({
     try {
       for (const x of queue) {
         const { subject, message, request, pdf, excel, token, digest } = x;
-        await save(x.url + "send", {
+        await api(x.url + "send", "POST", {
           groupPdf: x.groupPdf,
           subject,
           message,
@@ -109,9 +110,9 @@ export function Reports({
           : "Delivery could not be confirmed.",
       );
       set([]);
-      await history.refetch();
     } finally {
       lock(false);
+      await cache.invalidateQueries({ queryKey: ["logs", path] });
     }
   }
   return (

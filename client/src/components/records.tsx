@@ -1,13 +1,20 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  type ReactNode,
+} from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { api, save, base } from "../services/api";
 import { Button } from "./ui/button";
 export type R = Record<string, any>;
-export const money = (n: number) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
-    n / 100,
-  );
+const inr = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+});
+export const money = (n: number) => inr.format(n / 100);
 export function minor(v: any) {
   if (
     !z
@@ -165,6 +172,7 @@ export function Editor({
   label: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [visible, show] = useState(false);
   const [v, set] = useState<R>({}),
     [busy, lock] = useState(false);
   const schema = (x: R) => (typeof fields === "function" ? fields(x) : fields);
@@ -174,6 +182,10 @@ export function Editor({
       if (t === "money" && data[k] != null)
         data[k] = (data[k] / 100).toFixed(2);
     set(data);
+    show(true);
+  }
+  useLayoutEffect(() => {
+    if (!visible) return;
     ref.current?.showModal();
     if (initialFocus) {
       const field = ref.current
@@ -181,7 +193,7 @@ export function Editor({
         ?.elements.namedItem(initialFocus);
       if (field instanceof HTMLElement) field.focus();
     }
-  }
+  }, [visible, initialFocus]);
   useEffect(() => {
     if (label === "New group") open();
   }, []);
@@ -218,67 +230,74 @@ export function Editor({
           {label}
         </Button>
       )}
-      <dialog
-        ref={ref}
-        onClose={() => set({})}
-        onClick={(e) => {
-          if (busy || e.target !== e.currentTarget) return;
-          const rect = e.currentTarget.getBoundingClientRect();
-          if (
-            e.clientX < rect.left ||
-            e.clientX > rect.right ||
-            e.clientY < rect.top ||
-            e.clientY > rect.bottom
-          )
-            e.currentTarget.close();
-        }}
-      >
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy) return;
-            lock(true);
-            try {
-              const data = { ...v };
-              for (const [k, t] of Object.entries(schema(v)))
-                if (t === "money") data[k] = minor(data[k] || 0);
-              const result = await save(
-                path + (record._id ? "/" + record._id : ""),
-                convert ? convert(data) : data,
-                record._id ? "PATCH" : "POST",
-              );
-              ref.current?.close();
-              after?.(result);
-            } catch (e) {
-              alert((e as Error).message);
-            } finally {
-              lock(false);
-            }
+      {visible && (
+        <dialog
+          ref={ref}
+          onClose={() => {
+            show(false);
+            set({});
+          }}
+          onClick={(e) => {
+            if (busy || e.target !== e.currentTarget) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (
+              e.clientX < rect.left ||
+              e.clientX > rect.right ||
+              e.clientY < rect.top ||
+              e.clientY > rect.bottom
+            )
+              e.currentTarget.close();
           }}
         >
-          <h2>{label}</h2>
-          <Fields
-            fields={schema(v)}
-            v={v}
-            set={(next) => set(onFieldsChange ? onFieldsChange(v, next) : next)}
-          />
-          {v.createdAt && (
-            <small>
-              Created {new Date(v.createdAt).toLocaleString("en-IN")} · Updated{" "}
-              {new Date(v.updatedAt).toLocaleString("en-IN")}
-            </small>
-          )}
-          {children?.(v, set)}
-          <div className="row">
-            <button type="button" onClick={() => ref.current?.close()}>
-              Cancel
-            </button>
-            <Button disabled={busy || (canSave && !canSave(v))}>
-              {busy ? "Saving…" : "Save"}
-            </Button>
-          </div>
-        </form>
-      </dialog>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy) return;
+              lock(true);
+              try {
+                const data = { ...v };
+                for (const [k, t] of Object.entries(schema(v)))
+                  if (t === "money") data[k] = minor(data[k] || 0);
+                const result = await save(
+                  path + (record._id ? "/" + record._id : ""),
+                  convert ? convert(data) : data,
+                  record._id ? "PATCH" : "POST",
+                );
+                ref.current?.close();
+                after?.(result);
+              } catch (e) {
+                alert((e as Error).message);
+              } finally {
+                lock(false);
+              }
+            }}
+          >
+            <h2>{label}</h2>
+            <Fields
+              fields={schema(v)}
+              v={v}
+              set={(next) =>
+                set(onFieldsChange ? onFieldsChange(v, next) : next)
+              }
+            />
+            {v.createdAt && (
+              <small>
+                Created {new Date(v.createdAt).toLocaleString("en-IN")} ·
+                Updated {new Date(v.updatedAt).toLocaleString("en-IN")}
+              </small>
+            )}
+            {children?.(v, set)}
+            <div className="row">
+              <button type="button" onClick={() => ref.current?.close()}>
+                Cancel
+              </button>
+              <Button disabled={busy || (canSave && !canSave(v))}>
+                {busy ? "Saving…" : "Save"}
+              </Button>
+            </div>
+          </form>
+        </dialog>
+      )}
     </>
   );
 }

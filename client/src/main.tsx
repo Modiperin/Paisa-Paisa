@@ -1,4 +1,3 @@
-import { SettingsPage } from "./features/settings/Page";
 import { Split } from "./features/split/Page";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -30,6 +29,9 @@ import { Button } from "./components/ui/button";
 import "@fontsource-variable/inter";
 import "./style.css";
 
+const SettingsPage = lazy(() =>
+  import("./features/settings/Page").then((x) => ({ default: x.SettingsPage })),
+);
 const Personal = lazy(() =>
   import("./features/personal/Page").then((x) => ({ default: x.Personal })),
 );
@@ -76,13 +78,13 @@ function Login() {
       <form
         className="card"
         onSubmit={handleSubmit(async (v) => {
-          await api("/auth/login", "POST", v);
+          const session = await api("/auth/login", "POST", v);
+          cache.setQueryData(["session"], session);
           const pref = await api("/settings");
           if (pref.theme) {
             localStorage.theme = pref.theme;
             document.documentElement.className = pref.theme;
           }
-          await cache.invalidateQueries();
         })}
       >
         {brand}
@@ -136,11 +138,15 @@ const icons = [
 function Shell() {
   const { pathname } = useLocation(),
     { open } = useShell();
+  const [, section, page, id, tab] = pathname.split("/");
   const session = useQuery({
     queryKey: ["session"],
-    queryFn: () => api("/auth/me"),
+    queryFn: () => {
+      if (section === "personal")
+        void import("./features/personal/Page").catch(() => {});
+      return api("/auth/me");
+    },
   });
-  const [, section, page, id, tab] = pathname.split("/");
   if (["personal", "split"].includes(section)) localStorage.module = section;
   const mod = localStorage.module === "split" ? "split" : "personal";
   if (session.isPending) return <Loading />;
