@@ -68,13 +68,14 @@ it("handles hosted API routes, forwarded requests, protected cron and PDF downlo
     }
     const suggestions = () =>
       api.get("/api?__route=split/contacts").set("Cookie", cookie).expect(200);
-    expect((await suggestions()).body).toEqual([contact]);
+    expect((await suggestions()).body).toEqual([]);
+    const listed = { name: "Listed Friend", email: "listed@example.org" };
     vi.stubEnv(
       "SPLIT_CONTACTS_JSON",
-      JSON.stringify([contact, { name: "Optional" }]),
+      JSON.stringify([listed, { name: "Optional" }]),
     );
     expect((await suggestions()).body).toEqual([
-      contact,
+      listed,
       { name: "Optional", email: "" },
     ]);
     await api

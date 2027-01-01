@@ -17,10 +17,6 @@ const currency = (value: number) =>
 const signed = (n: number) =>
   n === 0 ? "0.00" : (n > 0 ? "+" : "-") + currency(Math.abs(n));
 const date = (s: string) => s.split("-").reverse().join("/");
-const created = (x: Row) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata",
-  }).format(new Date(x.createdAt));
 export function summaryPdf(
   d: Ledger,
   member?: string,
@@ -50,7 +46,7 @@ export function summaryPdf(
     .filter((m) => !member || participants.has(m._id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const memberWidth = 88,
-    fixed = [140, 84, 104, 68, 68],
+    fixed = [140, 84, 104, 68],
     limit = 16;
   const width = Math.max(
     846,
@@ -271,7 +267,6 @@ export function summaryPdf(
       currency(e.amount),
       e.payers.map((p: Row) => name(p.id)).join("\n"),
       date(e.date),
-      created(e),
       ...people.map((m) => {
         const paid = e.payers.find((p: Row) => p.id === m._id),
           share = e.splits.find((p: Row) => p.id === m._id);
@@ -291,7 +286,6 @@ export function summaryPdf(
         currency(s.amount),
         name(s.sender),
         date(s.date),
-        created(s),
         ...people.map((m) =>
           m._id === s.sender
             ? signed(s.amount)
@@ -302,7 +296,6 @@ export function summaryPdf(
       ]);
     rows.push([
       member ? "Balance" : "Total paid\nTotal share",
-      "",
       "",
       "",
       "",
@@ -321,17 +314,10 @@ export function summaryPdf(
         (columns.length > limit
           ? "   /   Members " + (start + 1) + "–" + (start + people.length)
           : ""),
-      labels: [
-        "Title",
-        "Amount",
-        "Paid by",
-        "Date",
-        "Created on",
-        ...people.map((m) => m.name),
-      ],
+      labels: ["Title", "Amount", "Paid by", "Date", ...people.map((m) => m.name)],
       widths: [...fixed, ...people.map(() => available / people.length)],
       rows,
-      numbers: [1, ...people.map((_, i) => 5 + i)],
+      numbers: [1, ...people.map((_, i) => fixed.length + i)],
       matrix: true,
     });
   }

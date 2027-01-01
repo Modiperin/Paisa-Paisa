@@ -52,7 +52,7 @@ Checks indicate implemented local workflows. Production validation remains open.
 
 - [x] Phases 1 and 4. Split routes protect GET /api/split/contacts with the existing session. Split Page.tsx and expenses.css support searching by name or email, selecting a contact and manually entering missing details. No database changes or effects on phases 2, 3 or 5.
 - [x] Phase 6. README documents local and hosted configuration. Checks, 14 server tests, build and Edge and WebKit browser tests passed. Synthetic contacts cover matching, clearing stale emails, missing addresses and excluding existing members.
-- [x] Hosted suggestions use saved participants. SPLIT_CONTACTS_JSON is optional for additional contacts. The local file stays out of version control.
+- [x] Hosted suggestions use only SPLIT_CONTACTS_JSON. Local development can read the ignored private list. Previous group members are excluded as a source.
 
 ## Phase 5 and 6 follow-up — group PDF
 
@@ -75,6 +75,10 @@ Checks indicate implemented local workflows. Production validation remains open.
 - [x] Phases 1–6. Measured startup, narrowed dashboard reads, added personal export indexes, batched group queries, deferred optional libraries and scoped client refreshes. Check, 15 server tests, build and desktop/mobile Playwright passed with disposable databases. See [performance report](PERFORMANCE.md) for measurements and open production checks.
 
 - [x] Phases 2, 4 and 6. Settlement imports accept all active accounts. Member suggestions combine saved participants with optional private contacts. No schema changes. Check, 15 tests, build and Playwright passed with disposable databases, including Cash selection, cross-group suggestions and simulated Vercel routing. Live deployment remains unverified.
+
+- [x] Phases 4 and 6. Private-list-only suggestions supersede the earlier combined lookup. Verified the local list format, check, 15 server tests, build and desktop/mobile browser test. Hosted routing was simulated with synthetic contacts. Production configuration and deployment remain outstanding.
+
+- [x] Phases 5 and 6. Removed the Created on column from PDF summaries and aligned member totals. Check and 15 tests passed, including PDF date checks for expenses and settlements. Visual review of large reports remains open.
 
 ## Open production checks
 

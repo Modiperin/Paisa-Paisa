@@ -8,7 +8,7 @@ it("keeps group PDF paid and share totals separate before and after settlement",
     { _id: "a", name: "A" },
     { _id: "b", name: "B" },
   ];
-  const dates = { date: "2026-12-22", createdAt: "2026-12-22" };
+  const dates = { date: "2026-12-22", createdAt: "2026-12-25" };
   const expenses = [10001, 2000].map((amount) => ({
     ...dates,
     title: "Lunch",
@@ -33,6 +33,11 @@ it("keeps group PDF paid and share totals separate before and after settlement",
         ...calculate(members, expenses, settlements),
       });
       const lines = text.mock.calls.map(([line]) => line).filter(Boolean);
+      expect(lines).not.toContain("Created on");
+      expect(lines).not.toContain("25/12/2026");
+      expect(lines.filter((line) => line === "22/12/2026")).toHaveLength(
+        expenses.length + settlements.length,
+      );
       const start = lines.indexOf("Total paid");
       expect(lines.slice(start, start + 6)).toEqual([
         "Total paid",

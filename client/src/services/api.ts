@@ -47,17 +47,8 @@ export async function save(path: string, data: any, method = "POST") {
     : path.startsWith("/split/")
       ? ["split"]
       : path === "/settings/backup"
-        ? [
-            "personal",
-            "split-imports",
-            "split",
-            "split-contacts",
-            "profile",
-            "logs",
-          ]
+        ? ["personal", "split-imports", "split", "profile", "logs"]
         : ["profile"];
-  if (/^\/split\/groups\/[^/]+(?:\/members(?:\/[^/]+)?)?$/.test(path))
-    affected.push("split-contacts");
   await Promise.all(
     affected.map((key) => {
       cache.removeQueries({ queryKey: [key], type: "inactive" });

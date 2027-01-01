@@ -17,7 +17,7 @@ For month navigation, GET /personal/dashboard?view=month&month=YYYY-MM limits tr
 
 ## Split
 
-GET /split/contacts returns names and optional emails from configured contacts and active group participants other than the mapped owner. The client filters out current group members.
+GET /split/contacts returns names and optional emails exclusively from the private contact list. An absent list returns an empty array. Invalid configuration returns 503. The client filters out current group members.
 
 GET /split/dashboard?view=summary returns group metadata with total, memberCount, pending and the mapped participant's net, plus the six most recent active-group expenses in recent. GET /split/dashboard?groupId=UUID returns one complete group in groups or an empty array after deletion. Without parameters the response still includes all ledgers.
 

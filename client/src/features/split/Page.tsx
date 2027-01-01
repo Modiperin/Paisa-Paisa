@@ -54,6 +54,13 @@ function MemberSuggestions({
   if (isLoading) return <small role="status">Looking up members…</small>;
   if (isError)
     return <small>Suggestions unavailable. Enter details manually.</small>;
+  if (data?.length === 0)
+    return (
+      <small>
+        No private contact list configured. You can still enter details
+        manually.
+      </small>
+    );
   const matches = data?.filter(
     (person) =>
       (person.name.toLowerCase().includes(query) ||

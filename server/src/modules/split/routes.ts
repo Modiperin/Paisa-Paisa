@@ -40,29 +40,16 @@ async function configuredContacts() {
     }
   }
   try {
-    return contacts.parse(JSON.parse(source || "[]"));
+    return contacts.parse(JSON.parse(source?.trim() || "[]"));
   } catch {
-    console.warn("Invalid split contacts configuration. Using saved members.");
-    return [];
+    throw Object.assign(new Error("Invalid split contacts configuration"), {
+      status: 503,
+      publicMessage: "Check the format of the private Split Bills contact list.",
+    });
   }
 }
 split.get("/contacts", async (_, res) => {
-  const [configured, owners, members] = await Promise.all([
-    configuredContacts(),
-    models.groups.distinct("me"),
-    models.members
-      .find({ archived: false }, "name email")
-      .sort({ updatedAt: -1 })
-      .lean<{ _id: string; name: string; email?: string }[]>(),
-  ]);
-  const self = new Set(owners);
-  const saved = members
-    .filter((m) => !self.has(m._id))
-    .map((m) => ({
-      name: m.name,
-      email: m.email || "",
-    }));
-  const people = [...configured, ...saved];
+  const people = await configuredContacts();
   const withEmail = new Set(
     people.filter((p) => p.email).map((p) => p.name.toLowerCase()),
   );

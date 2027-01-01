@@ -20,6 +20,7 @@ test("desktop and mobile ledgers", async ({ page }) => {
       { name: "Friend", email: "friend@example.org" },
       { name: "Friend Two", email: "two@example.org" },
       { name: "Missing Address" },
+      { name: "List Only", email: "listed@example.org" },
     ]),
   });
   const server = app()
@@ -408,9 +409,11 @@ test("desktop and mobile ledgers", async ({ page }) => {
     await dialog.getByText("Save").click();
     await page.getByRole("button", { name: "Add member" }).click();
     await memberName.fill("kar");
-    await choices.getByText("karan@example.org").click();
-    await expect(memberName).toHaveValue("Karan");
-    await expect(memberEmail).toHaveValue("karan@example.org");
+    await expect(choices).toHaveCount(0);
+    await memberName.fill("list");
+    await choices.getByText("listed@example.org").click();
+    await expect(memberName).toHaveValue("List Only");
+    await expect(memberEmail).toHaveValue("listed@example.org");
   } finally {
     server.close();
     await stop();

@@ -66,4 +66,6 @@ Build with npm run build and start the API using npm start. Use a private authen
 
 In Add member, type part of a name or email in Name and select a match to fill both fields. Saving adds only that person to the current group.
 
-Add member searches active participants saved in the connected MongoDB database, excluding participants mapped to you and people already in the current group. No file is required. For extra contacts, optionally set the server-only SPLIT_CONTACTS_JSON variable to a JSON array such as `[{"name":"Example Member","email":"member@example.org"}]`. Email is optional. Local development also reads server/.env.split-contacts.json when the variable is unset. Keep that file private and outside version control. Vercel uses the database and optional environment variable.
+Add member searches only the configured private list. It hides members already in the current group. Local development reads `server/.env.split-contacts.json` when the server-only `SPLIT_CONTACTS_JSON` variable is unset. Use a JSON array such as `[{"name":"Example Member","email":"member@example.org"}]`. Email is optional.
+
+For Vercel, copy the JSON from the repository root with PowerShell using `Get-Content -Raw -Encoding UTF8 server/.env.split-contacts.json | Set-Clipboard`. Paste the array as the value of `SPLIT_CONTACTS_JSON` in the project's Production environment and redeploy. Keep this file out of Git and never use a VITE-prefixed variable. Manual entry remains available without a list.
